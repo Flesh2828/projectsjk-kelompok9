@@ -7,7 +7,7 @@ Topologi: dbserver (MariaDB), webserver (Apache + PHP), nagios_container (Nagios
 |25523049|Hafidz Taufiqurrahman|Project Manager|
 |25523173|Hanif Huwaidi Kadzim|Developer|
 |25523232||Developer|
-|23523253||UI/UX & QA|
+|23523253|Rafie Fachrullah Malah|UI/UX & QA|
 |23523237||System Analyst|
 
 ## Cara Menjalankan
