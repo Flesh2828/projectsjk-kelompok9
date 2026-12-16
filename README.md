@@ -9,3 +9,9 @@ Topologi: dbserver (MariaDB), webserver (Apache + PHP), nagios_container (Nagios
 |25523232||Developer|
 |23523253||UI/UX & QA|
 |23523237||System Analyst|
+
+## Cara Menjalankan
+
+1. **Buat jaringan Docker** (jika belum ada):
+   ```powershell
+   docker network create kelompok9
