@@ -3,7 +3,7 @@
 > **Acuan Dokumen:** Product Requirements Document (PRD) KopiKita — PMBOK 8 & PABW  
 > **Bagian 7.1 Tech Stack:** PHP Native 8.x & MySQL Database (via PDO) pada lingkungan Apache XAMPP  
 > **Tim:** Kelompok 9 (Three Musketeers) — Informatika FTI UII  
-> **Anggota Tim:** Hafidz Taufiqurrahman (PM), Hanif Hanan (Dev 1), Dzaky (Dev 2), Rafie (QA), Imad (Analyst)
+> **Anggota Tim:** Hafidz Taufiqurrahman (PM), Hanif (Dev 1), Dzaky (Dev 2), Rafie (QA), Imaduddin (Analyst)
 
 ---
 
@@ -42,43 +42,9 @@ Prototipe ini mengimplementasikan seluruh cakupan fungsional **Must Have (F01–
 
 ---
 
-## 🚀 Cara Menjalankan Aplikasi di XAMPP
+## 🚀 Cara Menjalankan
 
-Aplikasi berjalan pada **PHP Native 8.x** dan **MySQL / MariaDB** menggunakan web server Apache bawaan XAMPP.
-
-### 1. Letakkan Folder Proyek di XAMPP htdocs
-Pastikan folder proyek berada pada:
-```
-D:\XAMPP\htdocs\Projek-EXPO-Kelompok-9
-```
-*(atau `C:\xampp\htdocs\Projek-EXPO-Kelompok-9` sesuai letak instalasi XAMPP Anda)*
-
-### 2. Jalankan Apache & MySQL
-Buka **XAMPP Control Panel**, lalu klik tombol **Start** pada:
-- **Apache**
-- **MySQL**
-
-### 3. Impor Basis Data MySQL
-Impor skrip database `database/schema_mysql.sql` melalui **phpMyAdmin** atau terminal:
-- Buka browser ke: `http://localhost/phpmyadmin`
-- Klik menu **Import**, pilih file: `database/schema_mysql.sql`, lalu klik **Import**.
-- Atau jalankan lewat command line:
-  ```bash
-  mysql -u root -e "source d:/XAMPP/htdocs/Projek-EXPO-Kelompok-9/database/schema_mysql.sql"
-  ```
-
-### 4. Membuka Aplikasi di Browser
-Buka browser dan akses alamat:
-```
-http://localhost/Projek-EXPO-Kelompok-9/
-```
-Anda dapat langsung mengakses halaman modular:
-- **Portal Login & RBAC Matrix (F01):** `http://localhost/Projek-EXPO-Kelompok-9/index.php`
-- **Antarmuka Kasir POS (F02):** `http://localhost/Projek-EXPO-Kelompok-9/pos.php`
-- **Dashboard Laba-Rugi Multi-Outlet (F06):** `http://localhost/Projek-EXPO-Kelompok-9/dashboard.php`
-- **Resep & HPP Dinamis BOM (F03):** `http://localhost/Projek-EXPO-Kelompok-9/recipes.php`
-- **Inventori & Peringatan Stok Kritis (F04/F05):** `http://localhost/Projek-EXPO-Kelompok-9/inventory.php`
-- **Portal Login Member:** `http://localhost/Projek-EXPO-Kelompok-9/member/login.php`
+Panduan `.env`, impor `database/schema_mysql.sql`, URL localhost, dan dokumentasi API ada di [README utama](../../../README.md).
 
 ---
 
@@ -89,8 +55,8 @@ Projek-EXPO-Kelompok-9/
 ├── config/
 │   └── db.php                 # Konfigurasi koneksi MySQL via PDO standar XAMPP (root@localhost)
 ├── database/
-│   ├── schema_mysql.sql       # Skema DDL MySQL murni & data seed (outlets, users, menus, BOM, dll.)
-│   └── schema.sql             # Skema DDL cadangan
+│   └── schema_mysql.sql       # Skema DDL MySQL murni & data seed (outlets, users, menus, BOM, dll.)
+├── member/                    # Halaman member (login, register, dashboard, voucher, riwayat)
 ├── includes/
 │   ├── auth.php               # Logika autentikasi session & helper RBAC (F01)
 │   └── navbar.php             # Komponen navigasi atas & switcher role dinamis
