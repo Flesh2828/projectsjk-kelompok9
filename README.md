@@ -15,3 +15,7 @@ Topologi: dbserver (MariaDB), webserver (Apache + PHP), nagios_container (Nagios
 1. **Buat jaringan Docker** (jika belum ada):
    ```powershell
    docker network create kelompok9
+2.## Kontribusi Anggota
+
+muhammad Dzaky Putra Wando (25523232)
+Bertugas sebagai Developer dalam proyek akhir SJK.
