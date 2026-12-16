@@ -1,0 +1,20 @@
+services:
+  web:
+    build: .
+    container_name: webserver
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./www:/var/www/html
+    environment:
+      DB_HOST: dbserver
+      DB_NAME: appdb
+      DB_USER: appuser
+      DB_PASSWORD: ${DB_PASSWORD}
+    networks:
+      - kelompok9
+
+networks:
+  kelompok9:
+    external: true

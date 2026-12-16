@@ -1,0 +1,16 @@
+
+# rahasia: JANGAN pernah di-commit
+.env
+**/secrets/
+*.key
+
+# file sementara
+*.log
+*.bak
+*.zip
+
+# bawaan sistem operasi dan editor
+Thumbs.db
+.DS_Store
+.vscode/
+

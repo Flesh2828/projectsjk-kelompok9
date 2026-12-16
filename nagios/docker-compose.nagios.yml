@@ -1,0 +1,15 @@
+services:
+  nagios:
+    image: jasonrivers/nagios:4.5.7
+    container_name: nagios_container
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./objects:/opt/nagios/etc/objects/custom
+    networks:
+      - kelompok9
+
+networks:
+  kelompok9:
+    external: true
