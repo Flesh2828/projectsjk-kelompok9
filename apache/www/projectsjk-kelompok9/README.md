@@ -51,7 +51,7 @@ Panduan `.env`, impor `database/schema_mysql.sql`, URL localhost, dan dokumentas
 ## 🗄️ Struktur Proyek (PHP Native & MySQL)
 
 ```
-Projek-EXPO-Kelompok-9/
+projectsjk-kelompok9/
 ├── config/
 │   └── db.php                 # Konfigurasi koneksi MySQL via PDO standar XAMPP (root@localhost)
 ├── database/

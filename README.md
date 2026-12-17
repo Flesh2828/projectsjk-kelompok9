@@ -36,10 +36,10 @@ File `.env` berisi rahasia dan **tidak boleh di-commit** (sudah ada di `.gitigno
 
 ## Cara Menjalankan Aplikasi (XAMPP)
 
-1. Salin folder `apache/www/Projek-EXPO-Kelompok-9` ke `C:\xampp\htdocs\` (atau `htdocs` sesuai lokasi XAMPP).
+1. Salin folder `apache/www/projectsjk-kelompok9` ke `C:\xampp\htdocs\` (atau `htdocs` sesuai lokasi XAMPP).
 2. Buka XAMPP Control Panel, klik **Start** pada **Apache** dan **MySQL**.
-3. Impor `database/schema_mysql.sql`: buka `http://localhost/phpmyadmin`, pilih menu **Import**, pilih file `apache/www/Projek-EXPO-Kelompok-9/database/schema_mysql.sql`, lalu klik **Import** / **Go**.
-4. Buka `http://localhost/Projek-EXPO-Kelompok-9/`.
+3. Impor `database/schema_mysql.sql`: buka `http://localhost/phpmyadmin`, pilih menu **Import**, pilih file `apache/www/projectsjk-kelompok9/database/schema_mysql.sql`, lalu klik **Import** / **Go**.
+4. Buka `http://localhost/projectsjk-kelompok9/`.
 
 > **Peringatan:** impor `schema_mysql.sql` menghapus lalu membuat ulang tabel di database `kopikita`, sehingga data lama hilang.
 
@@ -52,7 +52,7 @@ File `.env` berisi rahasia dan **tidak boleh di-commit** (sudah ada di `.gitigno
 
 ### URL Localhost
 
-Semua diawali `http://localhost/Projek-EXPO-Kelompok-9/`.
+Semua diawali `http://localhost/projectsjk-kelompok9/`.
 
 | Halaman | Path |
 |---|---|
@@ -81,7 +81,7 @@ docker compose -f nagios/docker-compose.nagios.yml up -d
 
 ## Dokumentasi API
 
-Base URL: `http://localhost/Projek-EXPO-Kelompok-9/`. Respons berformat JSON. Contoh di bawah disusun dari kode dan data awal `schema_mysql.sql`.
+Base URL: `http://localhost/projectsjk-kelompok9/`. Respons berformat JSON. Contoh di bawah disusun dari kode dan data awal `schema_mysql.sql`.
 
 Angka desimal dari database dikirim sebagai string (mis. `"20000.00"`).
 

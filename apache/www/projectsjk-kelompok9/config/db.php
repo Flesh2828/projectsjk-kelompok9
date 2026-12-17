@@ -4,10 +4,13 @@
  * Sesuai Standar XAMPP Apache & PRD KopiKita Bagian 7.1
  */
 
-$host     = 'localhost';
-$dbname   = 'kopikita';
-$user     = 'root';
-$password = '';
+$host     = getenv('DB_HOST') ?: 'localhost';
+$dbname   = getenv('KOPIKITA_DB_NAME') ?: 'kopikita';
+$user     = getenv('DB_USER') ?: 'root';
+$password = getenv('DB_PASSWORD');
+if ($password === false) {
+    $password = '';
+}
 
 try {
     $dsn = "mysql:host={$host};dbname={$dbname};charset=utf8mb4";
