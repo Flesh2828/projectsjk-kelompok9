@@ -77,7 +77,7 @@ if (!function_exists('getEnvConfig')) {
 $dotEnv   = loadDotEnv(dirname(__DIR__) . '/.env');
 $host     = getEnvConfig(['DB_HOST'], $dotEnv, 'dbserver');
 $port     = getEnvConfig(['DB_PORT'], $dotEnv, '3306');
-$dbname   = getEnvConfig(['KOPIKITA_DB_NAME', 'DB_NAME'], $dotEnv, 'kopikita');
+$dbname   = $dotEnv['KOPIKITA_DB_NAME'] ?? $dotEnv['DB_NAME'] ?? (getenv('KOPIKITA_DB_NAME') ?: 'kopikita');
 $user     = getEnvConfig(['DB_USER'], $dotEnv, 'appuser');
 $password = getEnvConfig(['DB_PASS', 'DB_PASSWORD'], $dotEnv, '');
 
