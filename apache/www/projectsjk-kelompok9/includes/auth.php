@@ -66,7 +66,7 @@ function has_role(array|string $roles): bool {
 /**
  * Batasi akses berdasarkan peran RBAC
  */
-function require_role(array|string $roles, string $redirect = 'pos.php'): void {
+function require_role(array|string $roles, string $redirect = 'index.php'): void {
     require_login();
     if (!has_role($roles)) {
         $_SESSION['flash_error'] = 'Akses ditolak: Peran Anda tidak memiliki hak akses ke halaman tersebut.';

@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/includes/auth.php';
 init_default_session();
+require_role(['owner', 'manager', 'accountant'], 'index.php');
 $currentUser = current_user();
 
 $db = getDb();

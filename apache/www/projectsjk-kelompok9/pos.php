@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/includes/auth.php';
 init_default_session();
+require_role(['owner', 'manager', 'cashier', 'accountant'], 'index.php');
 $currentUser = current_user();
 
 $db = getDb();
@@ -25,7 +26,7 @@ try {
     $alertCount = 0;
 }
 
-$isAllowedCheckout = !in_array($currentUser['role'], ['barista', 'accountant']);
+$isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashier'], true);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -48,10 +49,18 @@ $isAllowedCheckout = !in_array($currentUser['role'], ['barista', 'accountant']);
       </div>
 
       <nav class="top-nav-links" aria-label="Navigasi Utama">
-        <a href="pos.php" class="top-nav-link active">POS Kasir</a>
-        <a href="dashboard.php" class="top-nav-link">Laba-Rugi</a>
-        <a href="recipes.php" class="top-nav-link">Resep & BOM</a>
-        <a href="inventory.php" class="top-nav-link">Inventori</a>
+        <?php if (has_role(['owner', 'manager', 'cashier', 'accountant'])): ?>
+          <a href="pos.php" class="top-nav-link active">POS Kasir</a>
+        <?php endif; ?>
+        <?php if (has_role(['owner', 'manager', 'accountant'])): ?>
+          <a href="dashboard.php" class="top-nav-link">Laba-Rugi</a>
+        <?php endif; ?>
+        <?php if (has_role(['owner', 'manager', 'barista', 'accountant'])): ?>
+          <a href="recipes.php" class="top-nav-link">Resep & BOM</a>
+        <?php endif; ?>
+        <?php if (has_role(['owner', 'manager', 'barista', 'warehouse', 'accountant'])): ?>
+          <a href="inventory.php" class="top-nav-link">Inventori</a>
+        <?php endif; ?>
         <a href="index.php" class="top-nav-link">Portal RBAC</a>
       </nav>
     </div>
@@ -65,10 +74,12 @@ $isAllowedCheckout = !in_array($currentUser['role'], ['barista', 'accountant']);
         Register #01
       </span>
 
-      <a href="inventory.php#alertsTab" class="btn-bell" title="Peringatan Stok Kritis">
-        🔔
-        <span class="badge-count" id="alertBadgeCount"><?= $alertCount ?></span>
-      </a>
+      <?php if (has_role(['owner', 'manager', 'barista', 'warehouse', 'accountant'])): ?>
+        <a href="inventory.php#alertsTab" class="btn-bell" title="Peringatan Stok Kritis">
+          🔔
+          <span class="badge-count" id="alertBadgeCount"><?= $alertCount ?></span>
+        </a>
+      <?php endif; ?>
 
       <div class="user-profile-badge" onclick="openModal('userSwitchModal')" title="Klik untuk ganti peran">
         <div class="user-avatar-circle">
