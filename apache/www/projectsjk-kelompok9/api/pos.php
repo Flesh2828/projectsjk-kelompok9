@@ -3,19 +3,46 @@
  * API Transaksi Kasir POS & Pemotongan Stok Otomatis BOM (F02, F03, F04)
  * Menjamin target SLA PRD <= 1.5 detik
  */
+
 header('Content-Type: application/json; charset=utf-8');
+
+require_once __DIR__ . '/../includes/auth.php';
+
+// POS hanya menerima request POST
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    http_response_code(405);
+    echo json_encode([
+        'error' => 'Method Not Allowed',
+        'message' => 'Metode request tidak diizinkan. Gunakan POST.'
+    ]);
+    exit;
+}
+
+// Pastikan pengguna sudah login
+if (!is_logged_in()) {
+    http_response_code(401);
+    echo json_encode([
+        'error' => 'Unauthorized',
+        'message' => 'Silakan login terlebih dahulu.'
+    ]);
+    exit;
+}
+
+// POS hanya dapat digunakan oleh owner, manager, dan cashier
+if (!has_role(['owner', 'manager', 'cashier'])) {
+    http_response_code(403);
+    echo json_encode([
+        'error' => 'Forbidden',
+        'message' => 'Anda tidak memiliki izin melakukan transaksi POS.'
+    ]);
+    exit;
+}
+
 require_once __DIR__ . '/../config/db.php';
 
 $startTime = microtime(true);
 $db = getDb();
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['error' => 'Metode request tidak diizinkan. Gunakan POST.']);
-    exit;
-}
-
-// Ambil input JSON
 $inputRaw = file_get_contents('php://input');
 $body = json_decode($inputRaw, true);
 
@@ -23,8 +50,10 @@ if (!$body) {
     $body = $_POST;
 }
 
-$outletId = isset($body['outlet_id']) ? (int)$body['outlet_id'] : 1;
-$cashierId = isset($body['cashier_id']) ? (int)$body['cashier_id'] : 1;
+$user = current_user();
+
+$outletId = !empty($user['outlet_id']) ? (int)$user['outlet_id'] : 1;
+$cashierId = (int)$user['id'];
 $customerName = !empty($body['customer_name']) ? trim($body['customer_name']) : 'Pelanggan Walk-in';
 $paymentMethod = !empty($body['payment_method']) ? trim($body['payment_method']) : 'cash';
 $cashGiven = isset($body['cash_given']) ? (float)$body['cash_given'] : 0.0;

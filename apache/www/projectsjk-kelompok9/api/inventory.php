@@ -4,14 +4,36 @@
  * Mendukung Tambah Bahan Baru, Update Harga Beli, Atur Min Alert, dan Penyesuaian Stok
  */
 header('Content-Type: application/json; charset=utf-8');
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+
+require_once __DIR__ . '/../includes/auth.php';
+
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$action = $_GET['action'] ?? '';
+
+// Pengamanan seluruh request POST
+if ($method === 'POST') {
+    if (!is_logged_in()) {
+        http_response_code(401);
+        echo json_encode([
+            'error' => 'Unauthorized',
+            'message' => 'Silakan login terlebih dahulu.'
+        ]);
+        exit;
+    }
+
+    if (!has_role(['owner', 'manager', 'warehouse'])) {
+        http_response_code(403);
+        echo json_encode([
+            'error' => 'Forbidden',
+            'message' => 'Anda tidak memiliki izin mengelola inventori.'
+        ]);
+        exit;
+    }
 }
+
 require_once __DIR__ . '/../config/db.php';
 
 $db = getDb();
-$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-$action = $_GET['action'] ?? '';
 
 // ==========================================
 // 1. GET CRITICAL ALERTS ONLY (F05)
