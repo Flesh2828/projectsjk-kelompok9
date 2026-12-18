@@ -3,7 +3,7 @@
 > **Acuan Dokumen:** Product Requirements Document (PRD) KopiKita — PMBOK 8 & PABW  
 > **Bagian 7.1 Tech Stack:** PHP Native 8.x & MySQL Database (via PDO) pada lingkungan Apache XAMPP  
 > **Tim:** Kelompok 9 (Three Musketeers) — Informatika FTI UII  
-> **Anggota Tim:** Hafidz Taufiqurrahman (PM), Hanif Hanan (Dev 1), Dzaky (Dev 2), Rafie (QA), Imad (Analyst)
+> **Anggota Tim:** Hafidz Taufiqurrahman (PM), Hanif (Dev 1), Dzaky (Dev 2), Rafie (QA), Imaduddin (Analyst)
 
 ---
 
@@ -42,97 +42,21 @@ Prototipe ini mengimplementasikan seluruh cakupan fungsional **Must Have (F01–
 
 ---
 
-## 🚀 Cara Menjalankan Aplikasi
+## 🚀 Cara Menjalankan
 
-Aplikasi berjalan pada **PHP Native 8.x** dan **MySQL / MariaDB** dan dapat dijalankan melalui **Docker** maupun **XAMPP**.
-
----
-
-### Opsi 1: Versi Docker (`dbserver` + `webserver`)
-
-1. **Pastikan Docker Desktop aktif**, lalu jalankan dari root repositori (`projectsjk-kelompok9`):
-   ```powershell
-   docker network create kelompok9
-   docker compose -f mariadb/docker-compose.db.yml up -d
-   docker compose -f apache/docker-compose.web.yml up -d --build
-   ```
-
-2. **Impor Basis Data ke Container `dbserver`:**
-   ```powershell
-   Get-Content .\apache\www\Projek-EXPO-Kelompok-9\database\schema_mysql.sql -Raw | docker exec -i dbserver mariadb -u root -p"RootKuat#25523049"
-   ```
-
-3. **Membuka Aplikasi di Browser (Port `8080`):**
-   - **Portal Login & RBAC Matrix (F01):** `http://localhost:8080/Projek-EXPO-Kelompok-9/index.php`
-   - **Antarmuka Kasir POS (F02):** `http://localhost:8080/Projek-EXPO-Kelompok-9/pos.php`
-   - **Dashboard Laba-Rugi Multi-Outlet (F06):** `http://localhost:8080/Projek-EXPO-Kelompok-9/dashboard.php`
-   - **Resep & HPP Dinamis BOM (F03):** `http://localhost:8080/Projek-EXPO-Kelompok-9/recipes.php`
-   - **Inventori & Peringatan Stok Kritis (F04/F05):** `http://localhost:8080/Projek-EXPO-Kelompok-9/inventory.php`
-
-   **Cara Membuka Dashboard Member (Docker):**
-   - **Login Member:** `http://localhost:8080/Projek-EXPO-Kelompok-9/member/login.php`
-   - **Daftar Member:** `http://localhost:8080/Projek-EXPO-Kelompok-9/member/register.php`
-   - **Dashboard Member:** `http://localhost:8080/Projek-EXPO-Kelompok-9/member/dashboard.php`
-   - **Voucher:** `http://localhost:8080/Projek-EXPO-Kelompok-9/member/vouchers.php`
-   - **Riwayat:** `http://localhost:8080/Projek-EXPO-Kelompok-9/member/history.php`
-   - **Profil:** `http://localhost:8080/Projek-EXPO-Kelompok-9/member/profile.php`
-
----
-
-### Opsi 2: Versi XAMPP
-
-### 1. Letakkan Folder Proyek di XAMPP htdocs
-Pastikan folder proyek berada pada:
-```
-D:\XAMPP\htdocs\Projek-EXPO-Kelompok-9
-```
-*(atau `C:\xampp\htdocs\Projek-EXPO-Kelompok-9` sesuai letak instalasi XAMPP Anda)*
-
-### 2. Jalankan Apache & MySQL
-Buka **XAMPP Control Panel**, lalu klik tombol **Start** pada:
-- **Apache**
-- **MySQL**
-
-### 3. Impor Basis Data MySQL
-Impor skrip database `database/schema_mysql.sql` melalui **phpMyAdmin** atau terminal:
-- Buka browser ke: `http://localhost/phpmyadmin`
-- Klik menu **Import**, pilih file: `database/schema_mysql.sql`, lalu klik **Import**.
-- Atau jalankan lewat command line:
-  ```bash
-  mysql -u root -e "source d:/XAMPP/htdocs/Projek-EXPO-Kelompok-9/database/schema_mysql.sql"
-  ```
-
-### 4. Membuka Aplikasi di Browser
-Buka browser dan akses alamat:
-```
-http://localhost/Projek-EXPO-Kelompok-9/
-```
-Anda dapat langsung mengakses halaman modular:
-- **Portal Login & RBAC Matrix (F01):** `http://localhost/Projek-EXPO-Kelompok-9/index.php`
-- **Antarmuka Kasir POS (F02):** `http://localhost/Projek-EXPO-Kelompok-9/pos.php`
-- **Dashboard Laba-Rugi Multi-Outlet (F06):** `http://localhost/Projek-EXPO-Kelompok-9/dashboard.php`
-- **Resep & HPP Dinamis BOM (F03):** `http://localhost/Projek-EXPO-Kelompok-9/recipes.php`
-- **Inventori & Peringatan Stok Kritis (F04/F05):** `http://localhost/Projek-EXPO-Kelompok-9/inventory.php`
-
-**Cara Membuka Dashboard Member (XAMPP):**
-- **Login Member:** `http://localhost/Projek-EXPO-Kelompok-9/member/login.php`
-- **Daftar Member:** `http://localhost/Projek-EXPO-Kelompok-9/member/register.php`
-- **Dashboard Member:** `http://localhost/Projek-EXPO-Kelompok-9/member/dashboard.php`
-- **Voucher:** `http://localhost/Projek-EXPO-Kelompok-9/member/vouchers.php`
-- **Riwayat:** `http://localhost/Projek-EXPO-Kelompok-9/member/history.php`
-- **Profil:** `http://localhost/Projek-EXPO-Kelompok-9/member/profile.php`
+Panduan `.env`, impor `database/schema_mysql.sql`, URL localhost, dan dokumentasi API ada di [README utama](../../../README.md).
 
 ---
 
 ## 🗄️ Struktur Proyek (PHP Native & MySQL)
 
 ```
-Projek-EXPO-Kelompok-9/
+projectsjk-kelompok9/
 ├── config/
 │   └── db.php                 # Konfigurasi koneksi MySQL via PDO standar XAMPP (root@localhost)
 ├── database/
-│   ├── schema_mysql.sql       # Skema DDL MySQL murni & data seed (outlets, users, menus, BOM, dll.)
-│   └── schema.sql             # Skema DDL cadangan
+│   └── schema_mysql.sql       # Skema DDL MySQL murni & data seed (outlets, users, menus, BOM, dll.)
+├── member/                    # Halaman member (login, register, dashboard, voucher, riwayat)
 ├── includes/
 │   ├── auth.php               # Logika autentikasi session & helper RBAC (F01)
 │   └── navbar.php             # Komponen navigasi atas & switcher role dinamis

@@ -9,10 +9,12 @@ CREATE DATABASE IF NOT EXISTS `kopikita`
 CHARACTER SET utf8mb4 
 COLLATE utf8mb4_unicode_ci;
 
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
 USE `kopikita`;
 
--- Matikan foreign key check sementara untuk pembersihan tabel lama bila ada
-SET FOREIGN_KEY_CHECKS = 0;
+-- Pembersihan view dan tabel lama agar idempotent saat dijalankan ulang
 
 DROP VIEW IF EXISTS `order_items`;
 DROP VIEW IF EXISTS `orders`;
@@ -29,8 +31,6 @@ DROP TABLE IF EXISTS `ingredients`;
 DROP TABLE IF EXISTS `categories`;
 DROP TABLE IF EXISTS `users`;
 DROP TABLE IF EXISTS `outlets`;
-
-SET FOREIGN_KEY_CHECKS = 1;
 
 -- 1. TABEL OUTLETS (Multi-Cabang)
 CREATE TABLE `outlets` (
@@ -189,14 +189,14 @@ INSERT INTO `outlets` (`id`, `code`, `name`, `address`, `phone`, `is_active`) VA
 (3, 'OUT-03', 'KopiKita Malioboro', 'Jl. Malioboro No. 12, Kota Yogyakarta', '081311223344', 1);
 
 -- 2. Users (6 Peran Pengguna)
--- Password plain: password123 (hash kompatibel password_hash / bcrypt)
+-- Password plain: password123 (bcrypt cost 10, valid untuk PHP password_verify)
 INSERT INTO `users` (`id`, `outlet_id`, `username`, `password_hash`, `full_name`, `role`, `is_active`) VALUES
-(1, NULL, 'owner', '$2y$10$eE0m1W8Yg9dfl2kZ5LdO3uK75N1tYg7eWfBqI0F5W1Bsm4xXk1aK2', 'Hafidz Taufiqurrahman (Owner)', 'owner', 1),
-(2, 1, 'manager1', '$2y$10$eE0m1W8Yg9dfl2kZ5LdO3uK75N1tYg7eWfBqI0F5W1Bsm4xXk1aK2', 'Hanif Hanan (Manager KopiKita 01)', 'manager', 1),
-(3, 1, 'kasir1', '$2y$10$eE0m1W8Yg9dfl2kZ5LdO3uK75N1tYg7eWfBqI0F5W1Bsm4xXk1aK2', 'Dzaky Kasir (Outlet Kaliurang)', 'cashier', 1),
-(4, 1, 'barista1', '$2y$10$eE0m1W8Yg9dfl2kZ5LdO3uK75N1tYg7eWfBqI0F5W1Bsm4xXk1aK2', 'Rafie Barista (Outlet Kaliurang)', 'barista', 1),
-(5, 1, 'gudang1', '$2y$10$eE0m1W8Yg9dfl2kZ5LdO3uK75N1tYg7eWfBqI0F5W1Bsm4xXk1aK2', 'Imad Gudang (Staf Inventori)', 'warehouse', 1),
-(6, NULL, 'auditor', '$2y$10$eE0m1W8Yg9dfl2kZ5LdO3uK75N1tYg7eWfBqI0F5W1Bsm4xXk1aK2', 'Siti Akuntan & Auditor', 'accountant', 1);
+(1, NULL, 'owner', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Hafidz Taufiqurrahman (Owner)', 'owner', 1),
+(2, 1, 'manager1', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Hanif Hanan (Manager KopiKita 01)', 'manager', 1),
+(3, 1, 'kasir1', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Dzaky Kasir (Outlet Kaliurang)', 'cashier', 1),
+(4, 1, 'barista1', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Rafie Barista (Outlet Kaliurang)', 'barista', 1),
+(5, 1, 'gudang1', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Imad Gudang (Staf Inventori)', 'warehouse', 1),
+(6, NULL, 'auditor', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Siti Akuntan & Auditor', 'accountant', 1);
 
 -- 3. Categories
 INSERT INTO `categories` (`id`, `name`, `description`) VALUES
@@ -217,12 +217,13 @@ INSERT INTO `ingredients` (`id`, `sku`, `name`, `unit`, `cost_per_unit`, `min_st
 (8, 'ING-08', 'Croissant Butter Mentega', 'pcs', 9000.0000, 10.00);
 
 -- 5. Outlet Stocks (Stok Awal Cabang 1, 2, 3)
+-- Catatan Demo F05: outlet_id 1 untuk ingredient_id 3 (1200 < 2000) & 5 (150 < 250) diset di bawah min_stock_alert
 INSERT INTO `outlet_stocks` (`outlet_id`, `ingredient_id`, `current_stock`) VALUES
 (1, 1, 3000.00),
 (1, 2, 1500.00),
-(1, 3, 10000.00),
+(1, 3, 1200.00),
 (1, 4, 3000.00),
-(1, 5, 1000.00),
+(1, 5, 150.00),
 (1, 6, 200.00),
 (1, 7, 250.00),
 (1, 8, 25.00),
@@ -300,4 +301,6 @@ INSERT INTO `transaction_items` (`transaction_id`, `menu_id`, `quantity`, `unit_
 (2, 3, 1, 28000.00, 9660.0000, 28000.00, 9660.00),
 (3, 1, 1, 20000.00, 8410.0000, 20000.00, 8410.00),
 (3, 6, 1, 18000.00, 9000.0000, 18000.00, 9000.00);
+
+SET FOREIGN_KEY_CHECKS = 1;
 

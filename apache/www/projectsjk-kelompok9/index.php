@@ -9,6 +9,11 @@ require_once __DIR__ . '/includes/auth.php';
 $error = '';
 $success = '';
 
+if (!empty($_SESSION['flash_error'])) {
+    $error = $_SESSION['flash_error'];
+    unset($_SESSION['flash_error']);
+}
+
 // Handle Switch Role Instant (Simulasi PRD)
 if (isset($_GET['switch_role'])) {
     $role = $_GET['switch_role'];
@@ -38,10 +43,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!empty($username) && !empty($password)) {
         $user = login_user($username, $password);
         if ($user) {
-            if (in_array($user['role'], ['cashier'])) {
-                header('Location: pos.php');
-            } elseif (in_array($user['role'], ['warehouse'])) {
+            if ($user['role'] === 'warehouse') {
                 header('Location: inventory.php');
+            } elseif ($user['role'] === 'barista') {
+                header('Location: recipes.php');
+            } elseif ($user['role'] === 'accountant') {
+                header('Location: dashboard.php');
             } else {
                 header('Location: pos.php');
             }
@@ -107,15 +114,26 @@ $currentUser = current_user();
             </div>
 
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <a href="pos.php" class="btn-checkout-primary" style="text-align:center; text-decoration:none;">
-                🧾 Buka Antarmuka POS Kasir (F02)
-              </a>
-              <a href="dashboard.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
-                📊 Buka Dashboard Laba-Rugi (F06)
-              </a>
-              <a href="inventory.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
-                📦 Buka Inventori & Stok Kritis (F04/F05)
-              </a>
+              <?php if (has_role(['owner', 'manager', 'cashier', 'accountant'])): ?>
+                <a href="pos.php" class="btn-checkout-primary" style="text-align:center; text-decoration:none;">
+                  🧾 Buka Antarmuka POS Kasir (F02)
+                </a>
+              <?php endif; ?>
+              <?php if (has_role(['owner', 'manager', 'accountant'])): ?>
+                <a href="dashboard.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
+                  📊 Buka Dashboard Laba-Rugi (F06)
+                </a>
+              <?php endif; ?>
+              <?php if (has_role(['owner', 'manager', 'barista', 'accountant'])): ?>
+                <a href="recipes.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
+                  📖 Buka Resep & BOM (F03)
+                </a>
+              <?php endif; ?>
+              <?php if (has_role(['owner', 'manager', 'barista', 'warehouse', 'accountant'])): ?>
+                <a href="inventory.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
+                  📦 Buka Inventori & Stok Kritis (F04/F05)
+                </a>
+              <?php endif; ?>
             </div>
           </div>
         </div>

@@ -4,6 +4,9 @@
  * Mendukung Tambah Bahan Baru, Update Harga Beli, Atur Min Alert, dan Penyesuaian Stok
  */
 header('Content-Type: application/json; charset=utf-8');
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once __DIR__ . '/../config/db.php';
 
 $db = getDb();
@@ -380,7 +383,7 @@ if ($method === 'POST') {
         $body = $_POST;
     }
 
-    $outletId = !empty($body['outlet_id']) ? (int)$body['outlet_id'] : ($_SESSION['outlet_id'] ?? 1);
+    $outletId = !empty($body['outlet_id']) ? (int)$body['outlet_id'] : (int)($_SESSION['user']['outlet_id'] ?? 1);
     $ingredientId = isset($body['ingredient_id']) ? (int)$body['ingredient_id'] : 0;
     $quantity = isset($body['quantity']) ? (float)$body['quantity'] : 0.0;
     $newCost = !empty($body['new_cost_per_unit']) ? (float)$body['new_cost_per_unit'] : null;
