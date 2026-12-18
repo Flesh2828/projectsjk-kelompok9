@@ -268,4 +268,8 @@ Bahan yang masih dipakai resep tidak bisa dihapus (`400`).
 
 ## Kontribusi Anggota
 
-**Muhammad Dzaky Putra Wando (25523232)**: Developer dalam proyek akhir SJK.
+- **Hafidz Taufiqurrahman (25523049)** — *Project Manager*: Pengembangan 6 fitur wajib MVP (F01–F06), migrasi & routing Docker Compose, konfigurasi `.env.example` & `config/db.php`, perbaikan keamanan autentikasi, dan integrasi PR tim.
+- **Hanif Huwaidi Kadzim (25523173)** — *Lead Developer*: Pembuatan prototipe modul Member (`member/*`), perbaikan hash bcrypt & *seed data* stok kritis pada `database/schema_mysql.sql`, serta uji impor MariaDB Docker.
+- **Muhammad Dzaky Putra Wando (25523232)** — *Developer*: Pengamanan endpoint REST API (`requireApiAuth` pada `api/products.php`, `api/pos.php`, `api/inventory.php`) dan pengujian respon JSON API di Docker.
+- **Rafie Fachrullah Malah (23523253)** — *UI/UX & QA*: Pembersihan file sisa, penerapan *XSS hardening* (`htmlspecialchars`), pengujian alur *end-to-end*, dan dokumentasi tangkapan layar aplikasi.
+- **Imaduddin Ibnulhakim (23523237)** — *System Analyst*: Penyusunan dokumentasi `README.md` (panduan Docker Compose, setup `.env`, impor DB, dokumentasi JSON API) dan draf laporan progres.
