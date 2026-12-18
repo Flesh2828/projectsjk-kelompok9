@@ -45,7 +45,7 @@ $isManagerOrOwner = in_array($currentUser['role'], ['owner', 'manager']);
           <span style="font-size:12px; font-weight:700; color:var(--color-text-primary);">Cabang:</span>
           <select id="inventoryOutletFilter" class="form-control-native" style="width:auto; min-width:200px;" onchange="loadInventory()">
             <?php foreach ($outlets as $o): ?>
-              <option value="<?= $o['id'] ?>"><?= htmlspecialchars($o['name']) ?></option>
+              <option value="<?= $o['id'] ?>"><?= htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8') ?></option>
             <?php endforeach; ?>
           </select>
         </div>
@@ -252,7 +252,7 @@ $isManagerOrOwner = in_array($currentUser['role'], ['owner', 'manager']);
             <label for="restockOutletSelect">Outlet Cabang Penerima</label>
             <select id="restockOutletSelect" class="form-control-native">
               <?php foreach ($outlets as $o): ?>
-                <option value="<?= $o['id'] ?>"><?= htmlspecialchars($o['name']) ?></option>
+                <option value="<?= $o['id'] ?>"><?= htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8') ?></option>
               <?php endforeach; ?>
             </select>
           </div>

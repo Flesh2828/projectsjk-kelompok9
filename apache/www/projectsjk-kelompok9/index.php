@@ -79,13 +79,13 @@ $currentUser = current_user();
   <main class="page-container" style="max-width:1100px;">
     <?php if ($error): ?>
       <div class="native-alert native-alert--danger">
-        <span>⚠️</span> <?= htmlspecialchars($error) ?>
+        <span>⚠️</span> <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
       </div>
     <?php endif; ?>
 
     <?php if ($success): ?>
       <div class="native-alert native-alert--success">
-        <span>✅</span> <?= htmlspecialchars($success) ?>
+        <span>✅</span> <?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?>
       </div>
     <?php endif; ?>
 
@@ -100,15 +100,15 @@ $currentUser = current_user();
           <div style="padding:20px;">
             <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
               <div class="user-avatar-circle" style="width:48px; height:48px; font-size:20px;">
-                <?= strtoupper(substr($currentUser['username'] ?? 'U', 0, 1)) ?>
+                <?= htmlspecialchars(strtoupper(substr($currentUser['username'] ?? 'U', 0, 1)), ENT_QUOTES, 'UTF-8') ?>
               </div>
               <div>
-                <h3 style="font-size:16px; font-weight:700; color:var(--color-text-primary); margin-bottom:2px;"><?= htmlspecialchars($currentUser['full_name']) ?></h3>
+                <h3 style="font-size:16px; font-weight:700; color:var(--color-text-primary); margin-bottom:2px;"><?= htmlspecialchars($currentUser['full_name'], ENT_QUOTES, 'UTF-8') ?></h3>
                 <span class="status-pill" style="background:var(--color-primary-light); color:var(--color-primary-dark); border-color:transparent;">
-                  Role: <?= strtoupper($currentUser['role']) ?>
+                  Role: <?= htmlspecialchars(strtoupper($currentUser['role']), ENT_QUOTES, 'UTF-8') ?>
                 </span>
                 <span class="status-pill" style="margin-left:4px;">
-                  📍 <?= htmlspecialchars($currentUser['outlet_name']) ?>
+                  📍 <?= htmlspecialchars($currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?>
                 </span>
               </div>
             </div>

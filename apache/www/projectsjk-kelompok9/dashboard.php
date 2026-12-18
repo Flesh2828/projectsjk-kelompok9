@@ -34,7 +34,7 @@ $outlets = $stmtOutlets->fetchAll();
           <select id="dashboardOutletFilter" class="form-control-native" style="width:auto; min-width:260px;" onchange="loadDashboardStats()">
             <option value="all">Konsolidasi Seluruh Cabang (Owner View)</option>
             <?php foreach ($outlets as $o): ?>
-              <option value="<?= $o['id'] ?>"><?= htmlspecialchars($o['name']) ?></option>
+              <option value="<?= $o['id'] ?>"><?= htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8') ?></option>
             <?php endforeach; ?>
           </select>
         </div>

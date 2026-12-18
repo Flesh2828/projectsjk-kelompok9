@@ -77,17 +77,17 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
       <?php if (has_role(['owner', 'manager', 'barista', 'warehouse', 'accountant'])): ?>
         <a href="inventory.php#alertsTab" class="btn-bell" title="Peringatan Stok Kritis">
           🔔
-          <span class="badge-count" id="alertBadgeCount"><?= $alertCount ?></span>
+          <span class="badge-count" id="alertBadgeCount"><?= (int) $alertCount ?></span>
         </a>
       <?php endif; ?>
 
       <div class="user-profile-badge" onclick="openModal('userSwitchModal')" title="Klik untuk ganti peran">
         <div class="user-avatar-circle">
-          <?= strtoupper(substr($currentUser['username'] ?? 'U', 0, 1)) ?>
+          <?= htmlspecialchars(strtoupper(substr($currentUser['username'] ?? 'U', 0, 1)), ENT_QUOTES, 'UTF-8') ?>
         </div>
         <div style="line-height:1.2;">
-          <div style="font-size:12px; font-weight:700;" id="currentRoleBadge">Role: <?= strtoupper($currentUser['role']) ?></div>
-          <div style="font-size:10px; color:var(--color-accent-sand);" id="currentOutletDisplay"><?= htmlspecialchars($currentUser['outlet_name']) ?></div>
+          <div style="font-size:12px; font-weight:700;" id="currentRoleBadge">Role: <?= htmlspecialchars(strtoupper($currentUser['role']), ENT_QUOTES, 'UTF-8') ?></div>
+          <div style="font-size:10px; color:var(--color-accent-sand);" id="currentOutletDisplay"><?= htmlspecialchars($currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?></div>
         </div>
       </div>
 
@@ -112,9 +112,9 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
         <div class="outlet-switcher-card">
           <div class="label">Cabang Aktif</div>
           <div class="outlet-name">
-            📍 <?= htmlspecialchars($currentUser['outlet_name']) ?>
+            📍 <?= htmlspecialchars($currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?>
           </div>
-          <span class="role-tag">Hak Akses: <?= strtoupper($currentUser['role']) ?></span>
+          <span class="role-tag">Hak Akses: <?= htmlspecialchars(strtoupper($currentUser['role']), ENT_QUOTES, 'UTF-8') ?></span>
         </div>
 
         <ul class="rail-menu-list">
@@ -138,7 +138,7 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
 
       <div class="rail-footer-card">
         <div style="font-weight:700; color:var(--color-text-primary); margin-bottom:2px;">Shift Pagi (Aktif)</div>
-        <div>Kasir: <?= htmlspecialchars($currentUser['full_name']) ?></div>
+        <div>Kasir: <?= htmlspecialchars($currentUser['full_name'], ENT_QUOTES, 'UTF-8') ?></div>
         <div style="font-size:10px; color:var(--color-text-tertiary); margin-top:4px;">SLA Simpan Transaksi &le; 1,5s</div>
         <button class="btn-switch-role" onclick="openModal('userSwitchModal')">
           🔄 Ganti Simulasi Role
@@ -171,8 +171,8 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
             Semua Menu
           </button>
           <?php foreach ($categories as $cat): ?>
-            <button class="filter-pill" onclick="selectCategoryFilter('<?= htmlspecialchars($cat['name']) ?>', this)">
-              <?= htmlspecialchars($cat['name']) ?>
+            <button class="filter-pill" onclick="selectCategoryFilter('<?= htmlspecialchars($cat['name'], ENT_QUOTES, 'UTF-8') ?>', this)">
+              <?= htmlspecialchars($cat['name'], ENT_QUOTES, 'UTF-8') ?>
             </button>
           <?php endforeach; ?>
         </nav>
@@ -255,7 +255,7 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
 
         <?php if (!$isAllowedCheckout): ?>
           <div style="font-size:11px; color:var(--color-warning); text-align:center;">
-            ⚠️ Peran <strong><?= strtoupper($currentUser['role']) ?></strong> bersifat Read-Only untuk POS.
+            ⚠️ Peran <strong><?= htmlspecialchars(strtoupper($currentUser['role']), ENT_QUOTES, 'UTF-8') ?></strong> bersifat Read-Only untuk POS.
           </div>
         <?php endif; ?>
       </footer>
@@ -276,11 +276,11 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
       <div class="native-modal-body">
         <div id="receiptPrintArea" class="receipt-box">
           <div style="text-align:center; font-weight:700; font-size:14px;">KOPIKITA COFFEE</div>
-          <div style="text-align:center; font-size:11px;" id="receiptOutletName"><?= htmlspecialchars($currentUser['outlet_name']) ?></div>
+          <div style="text-align:center; font-size:11px;" id="receiptOutletName"><?= htmlspecialchars($currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?></div>
           <hr class="receipt-divider">
           <div>Inv : <span id="receiptInvoiceNo">KPK-01-000000</span></div>
           <div>Tgl : <span id="receiptDate"><?= date('d/m/Y H:i') ?></span></div>
-          <div>Kas : <span id="receiptCashier"><?= htmlspecialchars($currentUser['full_name']) ?></span></div>
+          <div>Kas : <span id="receiptCashier"><?= htmlspecialchars($currentUser['full_name'], ENT_QUOTES, 'UTF-8') ?></span></div>
           <div>Plg : <span id="receiptCustomer">Pelanggan</span></div>
           <hr class="receipt-divider">
           <table style="width:100%; border-collapse:collapse; margin-bottom:8px;" id="receiptItemsTable">
