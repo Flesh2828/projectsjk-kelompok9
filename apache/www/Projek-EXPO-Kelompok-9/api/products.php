@@ -3,10 +3,39 @@
  * API Katalog Menu & Resep HPP Dinamis (F02, F03 CRUD)
  * Mendukung Create, Read, Update, Delete Menu & Resep BOM
  */
+
 header('Content-Type: application/json; charset=utf-8');
+
+require_once __DIR__ . '/../includes/auth.php';
+
+// Pengamanan seluruh request POST
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+
+    // Pastikan pengguna sudah login
+    if (!is_logged_in()) {
+        http_response_code(401);
+        echo json_encode([
+            'error' => 'Unauthorized',
+            'message' => 'Silakan login terlebih dahulu.'
+        ]);
+        exit;
+    }
+
+    // Batasi perubahan produk hanya untuk owner dan manager
+    if (!has_role(['owner', 'manager'])) {
+        http_response_code(403);
+        echo json_encode([
+            'error' => 'Forbidden',
+            'message' => 'Anda tidak memiliki izin untuk mengelola produk.'
+        ]);
+        exit;
+    }
+}
+
 require_once __DIR__ . '/../config/db.php';
 
 $db = getDb();
+
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $action = $_GET['action'] ?? '';
 
