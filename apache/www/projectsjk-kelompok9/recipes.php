@@ -98,7 +98,7 @@ $isManagerOrOwner = in_array($currentUser['role'], ['owner', 'manager']);
               <label for="menuFormCategory">Kategori Menu *</label>
               <select id="menuFormCategory" class="form-control-native" required>
                 <?php foreach ($categories as $c): ?>
-                  <option value="<?= $c['id'] ?>"><?= htmlspecialchars($c['name']) ?></option>
+                  <option value="<?= $c['id'] ?>"><?= htmlspecialchars($c['name'], ENT_QUOTES, 'UTF-8') ?></option>
                 <?php endforeach; ?>
               </select>
             </div>
