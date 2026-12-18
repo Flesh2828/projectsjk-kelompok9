@@ -66,13 +66,38 @@ function has_role(array|string $roles): bool {
 /**
  * Batasi akses berdasarkan peran RBAC
  */
-function require_role(array|string $roles, string $redirect = 'pos.php'): void {
+function require_role(array|string $roles, string $redirect = 'index.php'): void {
     require_login();
     if (!has_role($roles)) {
         $_SESSION['flash_error'] = 'Akses ditolak: Peran Anda tidak memiliki hak akses ke halaman tersebut.';
         header("Location: $redirect");
         exit;
     }
+}
+
+/**
+ * Wajibkan autentikasi dan opsional validasi peran RBAC untuk endpoint API (mengembalikan JSON 401/403).
+ */
+function requireApiAuth(array|string $allowedRoles = []): array {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+
+    if (!is_logged_in()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(401);
+        echo json_encode(['error' => 'Unauthorized: Silakan login terlebih dahulu.']);
+        exit;
+    }
+
+    if (!empty($allowedRoles) && !has_role($allowedRoles)) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(403);
+        echo json_encode(['error' => 'Forbidden: Anda tidak memiliki hak akses untuk tindakan ini.']);
+        exit;
+    }
+
+    return current_user();
 }
 
 /**
@@ -93,15 +118,8 @@ function login_user(string $username, string $password): bool|array {
         return false;
     }
 
-    // Verifikasi password (dukung password_verify dan perbandingan teks langsung untuk prototipe/demo)
-    $passwordValid = false;
-    if (password_verify($password, $user['password_hash'])) {
-        $passwordValid = true;
-    } elseif ($user['password_hash'] === $password || $password === 'password123') {
-        $passwordValid = true;
-    }
-
-    if (!$passwordValid) {
+    // Verifikasi password wajib menggunakan hash yang aman
+    if (empty($user['password_hash']) || !password_verify($password, $user['password_hash'])) {
         return false;
     }
 

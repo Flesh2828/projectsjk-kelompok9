@@ -9,6 +9,11 @@ require_once __DIR__ . '/includes/auth.php';
 $error = '';
 $success = '';
 
+if (!empty($_SESSION['flash_error'])) {
+    $error = $_SESSION['flash_error'];
+    unset($_SESSION['flash_error']);
+}
+
 // Handle Switch Role Instant (Simulasi PRD)
 if (isset($_GET['switch_role'])) {
     $role = $_GET['switch_role'];
@@ -38,10 +43,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!empty($username) && !empty($password)) {
         $user = login_user($username, $password);
         if ($user) {
-            if (in_array($user['role'], ['cashier'])) {
-                header('Location: pos.php');
-            } elseif (in_array($user['role'], ['warehouse'])) {
+            if ($user['role'] === 'warehouse') {
                 header('Location: inventory.php');
+            } elseif ($user['role'] === 'barista') {
+                header('Location: recipes.php');
+            } elseif ($user['role'] === 'accountant') {
+                header('Location: dashboard.php');
             } else {
                 header('Location: pos.php');
             }
@@ -72,13 +79,13 @@ $currentUser = current_user();
   <main class="page-container" style="max-width:1100px;">
     <?php if ($error): ?>
       <div class="native-alert native-alert--danger">
-        <span>⚠️</span> <?= htmlspecialchars($error) ?>
+        <span>⚠️</span> <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
       </div>
     <?php endif; ?>
 
     <?php if ($success): ?>
       <div class="native-alert native-alert--success">
-        <span>✅</span> <?= htmlspecialchars($success) ?>
+        <span>✅</span> <?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?>
       </div>
     <?php endif; ?>
 
@@ -93,29 +100,40 @@ $currentUser = current_user();
           <div style="padding:20px;">
             <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
               <div class="user-avatar-circle" style="width:48px; height:48px; font-size:20px;">
-                <?= strtoupper(substr($currentUser['username'] ?? 'U', 0, 1)) ?>
+                <?= htmlspecialchars(strtoupper(substr($currentUser['username'] ?? 'U', 0, 1)), ENT_QUOTES, 'UTF-8') ?>
               </div>
               <div>
-                <h3 style="font-size:16px; font-weight:700; color:var(--color-text-primary); margin-bottom:2px;"><?= htmlspecialchars($currentUser['full_name']) ?></h3>
+                <h3 style="font-size:16px; font-weight:700; color:var(--color-text-primary); margin-bottom:2px;"><?= htmlspecialchars($currentUser['full_name'], ENT_QUOTES, 'UTF-8') ?></h3>
                 <span class="status-pill" style="background:var(--color-primary-light); color:var(--color-primary-dark); border-color:transparent;">
-                  Role: <?= strtoupper($currentUser['role']) ?>
+                  Role: <?= htmlspecialchars(strtoupper($currentUser['role']), ENT_QUOTES, 'UTF-8') ?>
                 </span>
                 <span class="status-pill" style="margin-left:4px;">
-                  📍 <?= htmlspecialchars($currentUser['outlet_name']) ?>
+                  📍 <?= htmlspecialchars($currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?>
                 </span>
               </div>
             </div>
 
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <a href="pos.php" class="btn-checkout-primary" style="text-align:center; text-decoration:none;">
-                🧾 Buka Antarmuka POS Kasir (F02)
-              </a>
-              <a href="dashboard.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
-                📊 Buka Dashboard Laba-Rugi (F06)
-              </a>
-              <a href="inventory.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
-                📦 Buka Inventori & Stok Kritis (F04/F05)
-              </a>
+              <?php if (has_role(['owner', 'manager', 'cashier', 'accountant'])): ?>
+                <a href="pos.php" class="btn-checkout-primary" style="text-align:center; text-decoration:none;">
+                  🧾 Buka Antarmuka POS Kasir (F02)
+                </a>
+              <?php endif; ?>
+              <?php if (has_role(['owner', 'manager', 'accountant'])): ?>
+                <a href="dashboard.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
+                  📊 Buka Dashboard Laba-Rugi (F06)
+                </a>
+              <?php endif; ?>
+              <?php if (has_role(['owner', 'manager', 'barista', 'accountant'])): ?>
+                <a href="recipes.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
+                  📖 Buka Resep & BOM (F03)
+                </a>
+              <?php endif; ?>
+              <?php if (has_role(['owner', 'manager', 'barista', 'warehouse', 'accountant'])): ?>
+                <a href="inventory.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
+                  📦 Buka Inventori & Stok Kritis (F04/F05)
+                </a>
+              <?php endif; ?>
             </div>
           </div>
         </div>

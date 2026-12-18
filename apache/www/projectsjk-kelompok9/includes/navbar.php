@@ -39,10 +39,18 @@ try {
     </div>
 
     <nav class="top-nav-links" aria-label="Navigasi Halaman Utama">
-      <a href="pos.php" class="top-nav-link <?= $activePage === 'pos.php' ? 'active' : '' ?>">POS Kasir</a>
-      <a href="dashboard.php" class="top-nav-link <?= $activePage === 'dashboard.php' ? 'active' : '' ?>">Laba-Rugi</a>
-      <a href="recipes.php" class="top-nav-link <?= $activePage === 'recipes.php' ? 'active' : '' ?>">Resep & BOM</a>
-      <a href="inventory.php" class="top-nav-link <?= $activePage === 'inventory.php' ? 'active' : '' ?>">Inventori</a>
+      <?php if (has_role(['owner', 'manager', 'cashier', 'accountant'])): ?>
+        <a href="pos.php" class="top-nav-link <?= $activePage === 'pos.php' ? 'active' : '' ?>">POS Kasir</a>
+      <?php endif; ?>
+      <?php if (has_role(['owner', 'manager', 'accountant'])): ?>
+        <a href="dashboard.php" class="top-nav-link <?= $activePage === 'dashboard.php' ? 'active' : '' ?>">Laba-Rugi</a>
+      <?php endif; ?>
+      <?php if (has_role(['owner', 'manager', 'barista', 'accountant'])): ?>
+        <a href="recipes.php" class="top-nav-link <?= $activePage === 'recipes.php' ? 'active' : '' ?>">Resep & BOM</a>
+      <?php endif; ?>
+      <?php if (has_role(['owner', 'manager', 'barista', 'warehouse', 'accountant'])): ?>
+        <a href="inventory.php" class="top-nav-link <?= $activePage === 'inventory.php' ? 'active' : '' ?>">Inventori</a>
+      <?php endif; ?>
       <a href="index.php" class="top-nav-link <?= $activePage === 'index.php' ? 'active' : '' ?>">Portal RBAC</a>
     </nav>
   </div>
@@ -56,18 +64,20 @@ try {
       Register #01
     </span>
 
-    <a href="inventory.php#alertsTab" class="btn-bell" title="Peringatan Stok Kritis">
-      🔔
-      <span class="badge-count" id="alertBadgeCount"><?= $alertCount ?></span>
-    </a>
+    <?php if (has_role(['owner', 'manager', 'barista', 'warehouse', 'accountant'])): ?>
+      <a href="inventory.php#alertsTab" class="btn-bell" title="Peringatan Stok Kritis">
+        🔔
+        <span class="badge-count" id="alertBadgeCount"><?= (int) $alertCount ?></span>
+      </a>
+    <?php endif; ?>
 
     <div class="user-profile-badge" onclick="openModal('userSwitchModal')" title="Klik untuk ganti peran">
       <div class="user-avatar-circle">
-        <?= strtoupper(substr($currentUser['username'] ?? 'U', 0, 1)) ?>
+        <?= htmlspecialchars(strtoupper(substr($currentUser['username'] ?? 'U', 0, 1)), ENT_QUOTES, 'UTF-8') ?>
       </div>
       <div style="line-height:1.2;">
-        <div style="font-size:12px; font-weight:700;" id="currentRoleBadge">Role: <?= strtoupper($currentUser['role']) ?></div>
-        <div style="font-size:10px; color:var(--color-accent-sand);" id="currentOutletDisplay"><?= htmlspecialchars($currentUser['outlet_name']) ?></div>
+        <div style="font-size:12px; font-weight:700;" id="currentRoleBadge">Role: <?= htmlspecialchars(strtoupper($currentUser['role']), ENT_QUOTES, 'UTF-8') ?></div>
+        <div style="font-size:10px; color:var(--color-accent-sand);" id="currentOutletDisplay"><?= htmlspecialchars($currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?></div>
       </div>
     </div>
 
