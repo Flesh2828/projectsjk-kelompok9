@@ -1,4 +1,4 @@
-# Proyek Akhir SJK - Kelompok 9 (Three Musketeers)
+# Proyek Akhir SJK PABW - Kelompok 9 (Three Musketeers)
 
 **KopiKita**: sistem POS dan manajemen coffee shop multi-outlet (PHP Native 8.x + MySQL/MariaDB via PDO).
 
