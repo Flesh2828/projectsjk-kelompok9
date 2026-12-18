@@ -42,9 +42,44 @@ Prototipe ini mengimplementasikan seluruh cakupan fungsional **Must Have (F01–
 
 ---
 
-## 🚀 Cara Menjalankan Aplikasi di XAMPP
+## 🚀 Cara Menjalankan Aplikasi
 
-Aplikasi berjalan pada **PHP Native 8.x** dan **MySQL / MariaDB** menggunakan web server Apache bawaan XAMPP.
+Aplikasi berjalan pada **PHP Native 8.x** dan **MySQL / MariaDB** dan dapat dijalankan melalui **Docker** maupun **XAMPP**.
+
+---
+
+### Opsi 1: Versi Docker (`dbserver` + `webserver`)
+
+1. **Pastikan Docker Desktop aktif**, lalu jalankan dari root repositori (`projectsjk-kelompok9`):
+   ```powershell
+   docker network create kelompok9
+   docker compose -f mariadb/docker-compose.db.yml up -d
+   docker compose -f apache/docker-compose.web.yml up -d --build
+   ```
+
+2. **Impor Basis Data ke Container `dbserver`:**
+   ```powershell
+   Get-Content .\apache\www\Projek-EXPO-Kelompok-9\database\schema_mysql.sql -Raw | docker exec -i dbserver mariadb -u root -p"RootKuat#25523049"
+   ```
+
+3. **Membuka Aplikasi di Browser (Port `8080`):**
+   - **Portal Login & RBAC Matrix (F01):** `http://localhost:8080/Projek-EXPO-Kelompok-9/index.php`
+   - **Antarmuka Kasir POS (F02):** `http://localhost:8080/Projek-EXPO-Kelompok-9/pos.php`
+   - **Dashboard Laba-Rugi Multi-Outlet (F06):** `http://localhost:8080/Projek-EXPO-Kelompok-9/dashboard.php`
+   - **Resep & HPP Dinamis BOM (F03):** `http://localhost:8080/Projek-EXPO-Kelompok-9/recipes.php`
+   - **Inventori & Peringatan Stok Kritis (F04/F05):** `http://localhost:8080/Projek-EXPO-Kelompok-9/inventory.php`
+
+   **Cara Membuka Dashboard Member (Docker):**
+   - **Login Member:** `http://localhost:8080/Projek-EXPO-Kelompok-9/member/login.php`
+   - **Daftar Member:** `http://localhost:8080/Projek-EXPO-Kelompok-9/member/register.php`
+   - **Dashboard Member:** `http://localhost:8080/Projek-EXPO-Kelompok-9/member/dashboard.php`
+   - **Voucher:** `http://localhost:8080/Projek-EXPO-Kelompok-9/member/vouchers.php`
+   - **Riwayat:** `http://localhost:8080/Projek-EXPO-Kelompok-9/member/history.php`
+   - **Profil:** `http://localhost:8080/Projek-EXPO-Kelompok-9/member/profile.php`
+
+---
+
+### Opsi 2: Versi XAMPP
 
 ### 1. Letakkan Folder Proyek di XAMPP htdocs
 Pastikan folder proyek berada pada:
@@ -78,7 +113,14 @@ Anda dapat langsung mengakses halaman modular:
 - **Dashboard Laba-Rugi Multi-Outlet (F06):** `http://localhost/Projek-EXPO-Kelompok-9/dashboard.php`
 - **Resep & HPP Dinamis BOM (F03):** `http://localhost/Projek-EXPO-Kelompok-9/recipes.php`
 - **Inventori & Peringatan Stok Kritis (F04/F05):** `http://localhost/Projek-EXPO-Kelompok-9/inventory.php`
-- **Portal Login Member:** `http://localhost/Projek-EXPO-Kelompok-9/member/login.php`
+
+**Cara Membuka Dashboard Member (XAMPP):**
+- **Login Member:** `http://localhost/Projek-EXPO-Kelompok-9/member/login.php`
+- **Daftar Member:** `http://localhost/Projek-EXPO-Kelompok-9/member/register.php`
+- **Dashboard Member:** `http://localhost/Projek-EXPO-Kelompok-9/member/dashboard.php`
+- **Voucher:** `http://localhost/Projek-EXPO-Kelompok-9/member/vouchers.php`
+- **Riwayat:** `http://localhost/Projek-EXPO-Kelompok-9/member/history.php`
+- **Profil:** `http://localhost/Projek-EXPO-Kelompok-9/member/profile.php`
 
 ---
 
