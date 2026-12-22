@@ -349,9 +349,13 @@ CREATE TABLE `transactions` (
   `id` int(11) NOT NULL,
   `outlet_id` int(11) NOT NULL,
   `cashier_id` int(11) NOT NULL,
+  `member_id` int(11) DEFAULT NULL,
   `invoice_no` varchar(50) NOT NULL,
   `customer_name` varchar(100) DEFAULT 'Pelanggan Walk-in',
   `payment_method` varchar(30) NOT NULL COMMENT 'cash, qris_sandbox',
+  `voucher_code` varchar(50) DEFAULT NULL,
+  `discount_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `points_earned` int(11) NOT NULL DEFAULT 0,
   `total_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
   `total_hpp` decimal(12,2) NOT NULL DEFAULT 0.00,
   `cash_given` decimal(12,2) DEFAULT 0.00,
@@ -436,12 +440,110 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `outlet_id`, `username`, `password_hash`, `full_name`, `role`, `is_active`, `created_at`) VALUES
-(1, NULL, 'owner', '$2y$10$eE0m1W8Yg9dfl2kZ5LdO3uK75N1tYg7eWfBqI0F5W1Bsm4xXk1aK2', 'Hafidz Taufiqurrahman (Owner)', 'owner', 1, '2026-11-12 14:49:41'),
-(2, 1, 'manager1', '$2y$10$eE0m1W8Yg9dfl2kZ5LdO3uK75N1tYg7eWfBqI0F5W1Bsm4xXk1aK2', 'Hanif Hanan (Manager KopiKita 01)', 'manager', 1, '2026-11-12 14:49:41'),
-(3, 1, 'kasir1', '$2y$10$eE0m1W8Yg9dfl2kZ5LdO3uK75N1tYg7eWfBqI0F5W1Bsm4xXk1aK2', 'Dzaky Kasir (Outlet Kaliurang)', 'cashier', 1, '2026-11-12 14:49:41'),
-(4, 1, 'barista1', '$2y$10$eE0m1W8Yg9dfl2kZ5LdO3uK75N1tYg7eWfBqI0F5W1Bsm4xXk1aK2', 'Rafie Barista (Outlet Kaliurang)', 'barista', 1, '2026-11-12 14:49:41'),
-(5, 1, 'gudang1', '$2y$10$eE0m1W8Yg9dfl2kZ5LdO3uK75N1tYg7eWfBqI0F5W1Bsm4xXk1aK2', 'Imad Gudang (Staf Inventori)', 'warehouse', 1, '2026-11-12 14:49:41'),
-(6, NULL, 'auditor', '$2y$10$eE0m1W8Yg9dfl2kZ5LdO3uK75N1tYg7eWfBqI0F5W1Bsm4xXk1aK2', 'Siti Akuntan & Auditor', 'accountant', 1, '2026-11-12 14:49:41');
+(1, NULL, 'owner', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Hafidz Taufiqurrahman (Owner)', 'owner', 1, '2026-11-12 14:49:41'),
+(2, 1, 'manajer', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Hanif Hanan (Manajer KopiKita 01)', 'manager', 1, '2026-11-12 14:49:41'),
+(3, 1, 'kasir', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Dzaky Kasir (Outlet Kaliurang)', 'cashier', 1, '2026-11-12 14:49:41'),
+(4, 1, 'barista', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Rafie Barista (Outlet Kaliurang)', 'barista', 1, '2026-11-12 14:49:41'),
+(5, 1, 'staff_gudang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Imad Gudang (Staff Gudang)', 'warehouse', 1, '2026-11-12 14:49:41'),
+(6, NULL, 'akuntan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Siti Akuntan & Auditor', 'accountant', 1, '2026-11-12 14:49:41');
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `members`
+--
+
+CREATE TABLE `members` (
+  `id` int(11) NOT NULL,
+  `member_code` varchar(30) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `phone` varchar(20) NOT NULL,
+  `pin_hash` varchar(255) NOT NULL,
+  `tier` enum('Bronze','Silver','Gold') NOT NULL DEFAULT 'Bronze',
+  `points_active` int(11) NOT NULL DEFAULT 0,
+  `points_cumulative` int(11) NOT NULL DEFAULT 0,
+  `failed_attempts` int(11) NOT NULL DEFAULT 0,
+  `locked_until` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `members` (`id`, `member_code`, `name`, `phone`, `pin_hash`, `tier`, `points_active`, `points_cumulative`) VALUES
+(1, 'KK-MBR-0001', 'Raka Pratama', '081234567890', '$2y$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa', 'Gold', 250, 250),
+(2, 'KK-MBR-0002', 'Siti Aisyah', '081298765432', '$2y$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa', 'Bronze', 60, 60);
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `voucher_catalog`
+--
+
+CREATE TABLE `voucher_catalog` (
+  `id` int(11) NOT NULL,
+  `code` varchar(30) NOT NULL,
+  `category` varchar(50) NOT NULL,
+  `title` varchar(100) NOT NULL,
+  `description` text DEFAULT NULL,
+  `discount_type` enum('fixed','percent') NOT NULL DEFAULT 'fixed',
+  `discount_value` decimal(12,2) NOT NULL,
+  `min_purchase` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `cost_points` int(11) NOT NULL,
+  `min_tier` enum('Bronze','Silver','Gold') NOT NULL DEFAULT 'Bronze',
+  `valid_days` int(11) NOT NULL DEFAULT 30,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `voucher_catalog` (`id`, `code`, `category`, `title`, `description`, `discount_type`, `discount_value`, `min_purchase`, `cost_points`, `min_tier`, `valid_days`, `is_active`) VALUES
+(1, 'CAT-01', 'Minuman', 'Potongan Rp5.000', 'Potongan langsung Rp5.000 untuk pembelian menu minuman apa saja di semua gerai KopiKita.', 'fixed', 5000.00, 15000.00, 50, 'Bronze', 30, 1),
+(2, 'CAT-02', 'Minuman', 'Potongan Rp10.000', 'Potongan langsung Rp10.000 dengan minimum belanja Rp25.000 di seluruh gerai KopiKita.', 'fixed', 10000.00, 25000.00, 100, 'Bronze', 30, 1),
+(3, 'CAT-03', 'Minuman', 'Gratis 1 Americano', 'Nikmati 1 cup Americano / Long Black gratis tanpa minimum pembelian.', 'fixed', 18000.00, 0.00, 150, 'Silver', 14, 1),
+(4, 'CAT-04', 'Biji Kopi', 'Diskon 20% Menu & Biji Kopi', 'Diskon 20% untuk pembelian biji kopi atau menu pilihan. Khusus member Gold.', 'percent', 20.00, 30000.00, 200, 'Gold', 30, 1);
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `member_point_ledger`
+--
+
+CREATE TABLE `member_point_ledger` (
+  `id` int(11) NOT NULL,
+  `member_id` int(11) NOT NULL,
+  `outlet_id` int(11) DEFAULT NULL,
+  `transaction_id` int(11) DEFAULT NULL,
+  `type` enum('earn','redeem','adjust') NOT NULL,
+  `points` int(11) NOT NULL,
+  `amount` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `description` varchar(255) NOT NULL DEFAULT '',
+  `expires_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `member_point_ledger` (`id`, `member_id`, `outlet_id`, `transaction_id`, `type`, `points`, `amount`, `description`, `expires_at`, `created_at`) VALUES
+(1, 1, 1, 1, 'earn', 120, 120000.00, 'Pembelian di gerai Kaliurang', DATE_ADD(NOW(), INTERVAL 180 DAY), DATE_SUB(NOW(), INTERVAL 14 DAY)),
+(2, 1, 2, NULL, 'earn', 180, 180000.00, 'Pembelian di gerai Gejayan', DATE_ADD(NOW(), INTERVAL 180 DAY), DATE_SUB(NOW(), INTERVAL 7 DAY)),
+(3, 1, NULL, NULL, 'redeem', -50, 0.00, 'Penukaran voucher: Potongan Rp5.000', NULL, DATE_SUB(NOW(), INTERVAL 3 DAY)),
+(4, 2, 3, NULL, 'earn', 60, 60000.00, 'Pembelian di gerai Malioboro', DATE_ADD(NOW(), INTERVAL 180 DAY), DATE_SUB(NOW(), INTERVAL 2 DAY));
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `member_vouchers`
+--
+
+CREATE TABLE `member_vouchers` (
+  `id` int(11) NOT NULL,
+  `member_id` int(11) NOT NULL,
+  `catalog_id` int(11) NOT NULL,
+  `voucher_code` varchar(30) NOT NULL,
+  `status` enum('active','used','expired') NOT NULL DEFAULT 'active',
+  `issued_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `expires_at` datetime NOT NULL,
+  `redeemed_at` datetime DEFAULT NULL,
+  `transaction_id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `member_vouchers` (`id`, `member_id`, `catalog_id`, `voucher_code`, `status`, `issued_at`, `expires_at`, `redeemed_at`) VALUES
+(1, 1, 1, 'VCR-DEMO01', 'active', DATE_SUB(NOW(), INTERVAL 3 DAY), DATE_ADD(NOW(), INTERVAL 27 DAY), NULL),
+(2, 1, 2, 'VCR-DEMO02', 'used', DATE_SUB(NOW(), INTERVAL 20 DAY), DATE_ADD(NOW(), INTERVAL 10 DAY), DATE_SUB(NOW(), INTERVAL 10 DAY));
 
 --
 -- Indeks untuk tabel yang dibuang
@@ -508,7 +610,33 @@ ALTER TABLE `transactions`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `invoice_no` (`invoice_no`),
   ADD KEY `fk_trans_outlet` (`outlet_id`),
-  ADD KEY `fk_trans_cashier` (`cashier_id`);
+  ADD KEY `fk_trans_cashier` (`cashier_id`),
+  ADD KEY `fk_trans_member` (`member_id`);
+
+--
+-- Indeks untuk tabel `members`, `voucher_catalog`, `member_point_ledger`, `member_vouchers`
+--
+ALTER TABLE `members`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `member_code` (`member_code`),
+  ADD UNIQUE KEY `phone` (`phone`);
+
+ALTER TABLE `voucher_catalog`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `code` (`code`);
+
+ALTER TABLE `member_point_ledger`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_ledger_member` (`member_id`),
+  ADD KEY `fk_ledger_outlet` (`outlet_id`),
+  ADD KEY `fk_ledger_transaction` (`transaction_id`);
+
+ALTER TABLE `member_vouchers`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `voucher_code` (`voucher_code`),
+  ADD KEY `fk_mv_member` (`member_id`),
+  ADD KEY `fk_mv_catalog` (`catalog_id`),
+  ADD KEY `fk_mv_transaction` (`transaction_id`);
 
 --
 -- Indeks untuk tabel `transaction_items`
@@ -590,6 +718,18 @@ ALTER TABLE `transaction_items`
 ALTER TABLE `users`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
+ALTER TABLE `members`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+ALTER TABLE `voucher_catalog`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+ALTER TABLE `member_point_ledger`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+ALTER TABLE `member_vouchers`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
 -- --------------------------------------------------------
 
 --
@@ -663,7 +803,18 @@ ALTER TABLE `recipes_bom`
 --
 ALTER TABLE `transactions`
   ADD CONSTRAINT `fk_trans_cashier` FOREIGN KEY (`cashier_id`) REFERENCES `users` (`id`) ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_trans_outlet` FOREIGN KEY (`outlet_id`) REFERENCES `outlets` (`id`) ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_trans_outlet` FOREIGN KEY (`outlet_id`) REFERENCES `outlets` (`id`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_trans_member` FOREIGN KEY (`member_id`) REFERENCES `members` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE `member_point_ledger`
+  ADD CONSTRAINT `fk_ledger_member` FOREIGN KEY (`member_id`) REFERENCES `members` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_ledger_outlet` FOREIGN KEY (`outlet_id`) REFERENCES `outlets` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_ledger_transaction` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE `member_vouchers`
+  ADD CONSTRAINT `fk_mv_member` FOREIGN KEY (`member_id`) REFERENCES `members` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_mv_catalog` FOREIGN KEY (`catalog_id`) REFERENCES `voucher_catalog` (`id`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_mv_transaction` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
 -- Ketidakleluasaan untuk tabel `transaction_items`
