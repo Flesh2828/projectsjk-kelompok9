@@ -1,20 +1,38 @@
 // ==========================================
 // STATE & CONFIG (KopiKita Design System)
 // ==========================================
-let currentUser = (typeof currentPhpUser !== 'undefined' && currentPhpUser) ? currentPhpUser : {
-  id: 1,
-  username: 'owner',
-  full_name: 'Hafidz Taufiqurrahman (Owner)',
-  role: 'owner',
-  outlet_id: 1,
-  outlet_name: 'KopiKita Kaliurang (Pusat)'
-};
+let currentUser = (typeof currentPhpUser !== 'undefined' && currentPhpUser) ? currentPhpUser : null;
 
 let allProducts = [];
 let allIngredients = (typeof initialIngredientsData !== 'undefined' && initialIngredientsData) ? initialIngredientsData : [];
 let allCategories = (typeof initialCategoriesData !== 'undefined' && initialCategoriesData) ? initialCategoriesData : [];
 let cart = []; // { product, quantity }
 let lastCheckoutResult = null;
+
+// State Member & Voucher (POS)
+let selectedMember = null;
+let memberVouchers = [];
+let appliedVoucher = null;
+let memberAutoFilledCustomer = false;
+
+const normalizeRole = (role) => {
+  const key = String(role || '').toLowerCase().trim();
+  const map = {
+    owner: 'owner',
+    manajer: 'manajer',
+    manager: 'manajer',
+    kasir: 'kasir',
+    cashier: 'kasir',
+    barista: 'barista',
+    staff_gudang: 'staff_gudang',
+    staf_gudang: 'staff_gudang',
+    warehouse: 'staff_gudang',
+    akuntan: 'akuntan',
+    accountant: 'akuntan',
+    auditor: 'akuntan'
+  };
+  return map[key] || key;
+};
 
 const formatRupiah = (number) => {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(number);
@@ -23,6 +41,16 @@ const formatRupiah = (number) => {
 const escapeHtml = (str) => {
   if (!str) return '';
   return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+};
+
+const escapeHtmlText = (str) => {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 };
 
 // ==========================================
@@ -149,11 +177,27 @@ document.addEventListener('DOMContentLoaded', () => {
     currentUser = currentPhpUser;
   }
   updateUserDisplay();
-  loadCategories();
-  loadProducts();
-  loadDashboardStats();
-  loadInventory();
-  loadCriticalAlerts();
+
+  const hasMenuGrid = Boolean(document.getElementById('menuGrid'));
+  const hasRecipeTable = Boolean(document.getElementById('recipeMenuTableBody'));
+  const hasDashboard = Boolean(document.getElementById('dashOmzet'));
+  const hasInventoryTable = Boolean(document.getElementById('inventoryTableBody'));
+  const hasRecipeForm = Boolean(document.getElementById('menuFormRecipeContainer'));
+  const hasAlerts = Boolean(document.getElementById('alertsContainer') || document.getElementById('alertBadgeCount'));
+
+  if (hasMenuGrid || hasRecipeTable) {
+    loadCategories();
+    loadProducts();
+  }
+  if (hasDashboard) {
+    loadDashboardStats();
+  }
+  if (hasInventoryTable || hasRecipeForm) {
+    loadInventory();
+  }
+  if (hasAlerts) {
+    loadCriticalAlerts();
+  }
 });
 
 // Load Categories
@@ -187,45 +231,19 @@ function showTab(tabId) {
   if (tabId === 'alertsTab') loadCriticalAlerts();
 }
 
-// User RBAC Switcher Simulation (F01)
-async function switchUserRole(role, name, outletId, outletName) {
-  currentUser = {
-    id: role === 'owner' ? 1 : (role === 'manager' ? 2 : (role === 'cashier' ? 3 : (role === 'barista' ? 4 : (role === 'warehouse' ? 5 : 6)))),
-    username: role,
-    full_name: name,
-    role: role,
-    outlet_id: outletId || 1,
-    outlet_name: outletName || 'KopiKita Kaliurang (Pusat)'
-  };
-
-  try {
-    await fetch(apiUrl(`api/auth.php?action=switch&role=${role}`));
-  } catch (e) {
-    console.warn('Switch session synced locally:', e);
-  }
-
-  updateUserDisplay();
-  closeModal('userSwitchModal');
-
-  loadDashboardStats();
-  loadInventory();
-  loadCriticalAlerts();
-  loadProducts();
-
-  alert(`Peran berhasil dialihkan ke: ${name} (${role.toUpperCase()})\nOutlet Aktif: ${currentUser.outlet_name}`);
-}
-
 function updateUserDisplay() {
-  const roleBadge = document.getElementById('currentRoleBadge');
-  if (roleBadge) roleBadge.textContent = `Role: ${currentUser.role.toUpperCase()}`;
+  if (!currentUser || !currentUser.role) return;
 
+  const role = normalizeRole(currentUser.role);
   const outletDisp = document.getElementById('currentOutletDisplay');
-  if (outletDisp) outletDisp.textContent = currentUser.outlet_name;
+  if (outletDisp && currentUser.outlet_name) {
+    outletDisp.textContent = currentUser.outlet_name;
+  }
 
   // RBAC permissions check
   const btnRestock = document.querySelector('[data-bs-target="#restockModal"], [data-modal-target="restockModal"]');
   if (btnRestock) {
-    if (['cashier', 'barista', 'accountant'].includes(currentUser.role)) {
+    if (!['owner', 'manajer', 'staff_gudang'].includes(role)) {
       btnRestock.style.display = 'none';
     } else {
       btnRestock.style.display = 'inline-block';
@@ -234,7 +252,7 @@ function updateUserDisplay() {
 
   const btnCheckout = document.getElementById('btnCheckout');
   if (btnCheckout) {
-    if (['accountant', 'barista'].includes(currentUser.role)) {
+    if (!['owner', 'manajer', 'kasir'].includes(role)) {
       btnCheckout.disabled = true;
       btnCheckout.title = 'Peran Anda tidak diizinkan melakukan transaksi checkout POS';
     } else {
@@ -345,6 +363,263 @@ function updateCartQty(productId, delta) {
   renderCart();
 }
 
+function setFeedback(elId, message, type = 'info') {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (!message) {
+    el.style.display = 'none';
+    el.textContent = '';
+    el.className = 'member-feedback';
+    return;
+  }
+  el.style.display = 'block';
+  el.textContent = message;
+  el.className = `member-feedback member-feedback--${type}`;
+}
+
+function formatVoucherOptionLabel(v) {
+  const discountLabel = v.discount_type === 'percent'
+    ? `Diskon ${v.discount_value}%`
+    : `Potongan ${formatRupiah(v.discount_value)}`;
+  const minLabel = Number(v.min_purchase) > 0
+    ? ` (min. ${formatRupiah(v.min_purchase)})`
+    : '';
+  return `${v.voucher_code} — ${v.title || discountLabel}${minLabel}`;
+}
+
+function getCartTotals() {
+  let subtotal = 0;
+  let totalHpp = 0;
+
+  cart.forEach(item => {
+    subtotal += Number(item.product.price) * item.quantity;
+    totalHpp += Number(item.product.dynamic_hpp) * item.quantity;
+  });
+
+  let discount = 0;
+  let voucherWarning = '';
+
+  if (appliedVoucher) {
+    const minPurchase = Number(appliedVoucher.min_purchase) || 0;
+    if (subtotal <= 0) {
+      discount = 0;
+    } else if (subtotal < minPurchase) {
+      discount = 0;
+      voucherWarning = `Minimum pembelian voucher ${formatRupiah(minPurchase)} (kurang ${formatRupiah(minPurchase - subtotal)}).`;
+    } else if (appliedVoucher.discount_type === 'percent') {
+      discount = Math.floor(subtotal * (Number(appliedVoucher.discount_value) / 100));
+    } else {
+      discount = Number(appliedVoucher.discount_value) || 0;
+    }
+    discount = Math.max(0, Math.min(subtotal, discount));
+  }
+
+  const finalTotal = Math.max(0, subtotal - discount);
+  const estPoints = selectedMember ? Math.floor(finalTotal / 1000) : 0;
+
+  return { subtotal, discount, finalTotal, totalHpp, estPoints, voucherWarning };
+}
+
+function renderMemberVouchers() {
+  const select = document.getElementById('memberVoucherSelect');
+  if (!select) return;
+
+  select.innerHTML = '';
+  if (!memberVouchers || memberVouchers.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = '-- Tidak ada voucher aktif --';
+    select.appendChild(opt);
+    return;
+  }
+
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = `-- Pilih dari ${memberVouchers.length} voucher aktif --`;
+  select.appendChild(placeholder);
+
+  memberVouchers.forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v.voucher_code;
+    opt.textContent = formatVoucherOptionLabel(v);
+    if (appliedVoucher && appliedVoucher.voucher_code === v.voucher_code) {
+      opt.selected = true;
+    }
+    select.appendChild(opt);
+  });
+}
+
+async function lookupMember() {
+  const input = document.getElementById('memberSearchInput');
+  const btn = document.getElementById('btnLookupMember');
+  if (!input) return;
+
+  const q = input.value.trim();
+  if (!q) {
+    setFeedback('memberLookupFeedback', 'Masukkan nomor HP atau kode member.', 'error');
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Mencari...';
+  }
+  setFeedback('memberLookupFeedback', '', 'info');
+
+  try {
+    const res = await fetch(apiUrl(`api/pos.php?action=lookup_member&q=${encodeURIComponent(q)}`));
+    const data = await res.json();
+
+    if (!res.ok) {
+      selectedMember = null;
+      memberVouchers = [];
+      appliedVoucher = null;
+      const card = document.getElementById('memberInfoCard');
+      if (card) card.style.display = 'none';
+      const resetBtn = document.getElementById('btnResetMember');
+      if (resetBtn) resetBtn.style.display = 'none';
+      setFeedback('memberLookupFeedback', data.error || 'Member tidak ditemukan.', 'error');
+      renderCart();
+      return;
+    }
+
+    selectedMember = data.member;
+    memberVouchers = Array.isArray(data.vouchers) ? data.vouchers : [];
+    appliedVoucher = null;
+
+    const card = document.getElementById('memberInfoCard');
+    if (card) card.style.display = 'flex';
+    const resetBtn = document.getElementById('btnResetMember');
+    if (resetBtn) resetBtn.style.display = 'inline-flex';
+
+    const nameEl = document.getElementById('memberNameDisplay');
+    if (nameEl) nameEl.textContent = selectedMember.name;
+    const codeEl = document.getElementById('memberCodeDisplay');
+    if (codeEl) codeEl.textContent = `${selectedMember.member_code} • ${selectedMember.phone}`;
+    const tierEl = document.getElementById('memberTierBadge');
+    if (tierEl) tierEl.textContent = selectedMember.tier || 'Bronze';
+    const pointsEl = document.getElementById('memberPointsDisplay');
+    if (pointsEl) pointsEl.textContent = `${Number(selectedMember.points_active || 0).toLocaleString('id-ID')} poin`;
+
+    const voucherInput = document.getElementById('voucherCodeInput');
+    if (voucherInput) voucherInput.value = '';
+    const removeBtn = document.getElementById('btnRemoveVoucher');
+    if (removeBtn) removeBtn.style.display = 'none';
+    setFeedback('voucherFeedback', '', 'info');
+
+    renderMemberVouchers();
+
+    const custInput = document.getElementById('custNameInput');
+    if (custInput && (custInput.value.trim() === '' || custInput.value.trim() === 'Pelanggan Walk-in' || memberAutoFilledCustomer)) {
+      custInput.value = selectedMember.name;
+      memberAutoFilledCustomer = true;
+    }
+
+    setFeedback('memberLookupFeedback', `Member ditemukan (${memberVouchers.length} voucher aktif tersedia).`, 'success');
+    renderCart();
+  } catch (err) {
+    setFeedback('memberLookupFeedback', `Gagal menghubungi server: ${err.message}`, 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Cek Member';
+    }
+  }
+}
+
+function resetMember() {
+  const prevName = selectedMember ? selectedMember.name : null;
+  selectedMember = null;
+  memberVouchers = [];
+  appliedVoucher = null;
+
+  const searchInput = document.getElementById('memberSearchInput');
+  if (searchInput) searchInput.value = '';
+  const card = document.getElementById('memberInfoCard');
+  if (card) card.style.display = 'none';
+  const resetBtn = document.getElementById('btnResetMember');
+  if (resetBtn) resetBtn.style.display = 'none';
+  const voucherInput = document.getElementById('voucherCodeInput');
+  if (voucherInput) voucherInput.value = '';
+  const removeBtn = document.getElementById('btnRemoveVoucher');
+  if (removeBtn) removeBtn.style.display = 'none';
+
+  setFeedback('memberLookupFeedback', '', 'info');
+  setFeedback('voucherFeedback', '', 'info');
+
+  const custInput = document.getElementById('custNameInput');
+  if (custInput && memberAutoFilledCustomer && (!prevName || custInput.value.trim() === prevName)) {
+    custInput.value = 'Pelanggan Walk-in';
+  }
+  memberAutoFilledCustomer = false;
+
+  renderMemberVouchers();
+  renderCart();
+}
+
+function onVoucherSelectChange() {
+  const select = document.getElementById('memberVoucherSelect');
+  const input = document.getElementById('voucherCodeInput');
+  if (select && input) {
+    input.value = select.value;
+  }
+}
+
+function applySelectedVoucher() {
+  if (!selectedMember) {
+    setFeedback('voucherFeedback', 'Silakan cek member terlebih dahulu sebelum memakai voucher.', 'error');
+    return;
+  }
+
+  const input = document.getElementById('voucherCodeInput');
+  const select = document.getElementById('memberVoucherSelect');
+  const code = (input && input.value.trim()) ? input.value.trim() : (select ? select.value.trim() : '');
+
+  if (!code) {
+    setFeedback('voucherFeedback', 'Pilih voucher aktif atau masukkan kode voucher.', 'error');
+    return;
+  }
+
+  const match = memberVouchers.find(v => v.voucher_code.toUpperCase() === code.toUpperCase());
+  if (!match) {
+    setFeedback('voucherFeedback', `Voucher "${code}" tidak ditemukan atau tidak aktif pada akun member ini.`, 'error');
+    return;
+  }
+
+  const totals = getCartTotals();
+  const minPurchase = Number(match.min_purchase) || 0;
+  if (totals.subtotal <= 0) {
+    setFeedback('voucherFeedback', 'Tambahkan minimal 1 item ke keranjang sebelum memakai voucher.', 'warning');
+    return;
+  }
+  if (totals.subtotal < minPurchase) {
+    setFeedback('voucherFeedback', `Belum memenuhi minimum pembelian ${formatRupiah(minPurchase)}.`, 'warning');
+    return;
+  }
+
+  appliedVoucher = match;
+  if (input) input.value = match.voucher_code;
+  if (select) select.value = match.voucher_code;
+  const removeBtn = document.getElementById('btnRemoveVoucher');
+  if (removeBtn) removeBtn.style.display = 'inline-flex';
+
+  const newTotals = getCartTotals();
+  setFeedback('voucherFeedback', `Voucher ${match.voucher_code} dipasang! Potongan ${formatRupiah(newTotals.discount)}.`, 'success');
+  renderCart();
+}
+
+function removeVoucher() {
+  appliedVoucher = null;
+  const input = document.getElementById('voucherCodeInput');
+  if (input) input.value = '';
+  const select = document.getElementById('memberVoucherSelect');
+  if (select) select.value = '';
+  const removeBtn = document.getElementById('btnRemoveVoucher');
+  if (removeBtn) removeBtn.style.display = 'none';
+  setFeedback('voucherFeedback', '', 'info');
+  renderCart();
+}
+
 function clearCart() {
   cart = [];
   renderCart();
@@ -354,6 +629,15 @@ function renderCart() {
   const listEl = document.getElementById('cartItemsList');
   if (!listEl) return;
 
+  const subtotalEl = document.getElementById('cartSubtotalAmount');
+  const discountRow = document.getElementById('cartDiscountRow');
+  const discountCodeEl = document.getElementById('cartDiscountCode');
+  const discountAmountEl = document.getElementById('cartDiscountAmount');
+  const totalEl = document.getElementById('cartTotalAmount');
+  const hppEl = document.getElementById('cartTotalHpp');
+  const marginEl = document.getElementById('cartEstimatedMargin');
+  const estPointsEl = document.getElementById('memberEstPointsDisplay');
+
   if (cart.length === 0) {
     listEl.innerHTML = `
       <div class="cart-empty-state">
@@ -361,31 +645,24 @@ function renderCart() {
         <p>Keranjang masih kosong</p>
         <small style="font-size:11px; color:var(--color-text-muted);">Pilih menu dari katalog di sebelah kiri</small>
       </div>`;
-    const totalEl = document.getElementById('cartTotalAmount');
+    if (subtotalEl) subtotalEl.textContent = 'Rp 0';
+    if (discountRow) discountRow.style.display = 'none';
     if (totalEl) totalEl.textContent = 'Rp 0';
-    const hppEl = document.getElementById('cartTotalHpp');
     if (hppEl) hppEl.textContent = 'Rp 0';
-    const marginEl = document.getElementById('cartEstimatedMargin');
     if (marginEl) marginEl.textContent = 'Rp 0 (0%)';
+    if (estPointsEl) estPointsEl.textContent = '+0 poin';
     calculateChange();
     return;
   }
 
-  let totalAmount = 0;
-  let totalHpp = 0;
-
   listEl.innerHTML = '';
   cart.forEach(item => {
     const subtotal = item.product.price * item.quantity;
-    const subtotalHpp = item.product.dynamic_hpp * item.quantity;
-    totalAmount += subtotal;
-    totalHpp += subtotalHpp;
-
     const row = document.createElement('div');
     row.className = 'cart-item-row';
     row.innerHTML = `
       <div class="cart-item-info">
-        <div class="title">${item.product.name}</div>
+        <div class="title">${escapeHtmlText(item.product.name)}</div>
         <div class="sub">${formatRupiah(item.product.price)} &bull; HPP: ${formatRupiah(item.product.dynamic_hpp)}</div>
       </div>
       <div class="cart-item-stepper">
@@ -400,58 +677,82 @@ function renderCart() {
     listEl.appendChild(row);
   });
 
-  const grossProfit = totalAmount - totalHpp;
-  const marginPct = totalAmount > 0 ? ((grossProfit / totalAmount) * 100).toFixed(1) : 0;
+  const totals = getCartTotals();
+  const grossProfit = totals.finalTotal - totals.totalHpp;
+  const marginPct = totals.finalTotal > 0 ? ((grossProfit / totals.finalTotal) * 100).toFixed(1) : 0;
 
-  const totalEl = document.getElementById('cartTotalAmount');
-  if (totalEl) totalEl.textContent = formatRupiah(totalAmount);
-  const hppEl = document.getElementById('cartTotalHpp');
-  if (hppEl) hppEl.textContent = formatRupiah(totalHpp);
-  const marginEl = document.getElementById('cartEstimatedMargin');
+  if (subtotalEl) subtotalEl.textContent = formatRupiah(totals.subtotal);
+  if (discountRow) {
+    if (appliedVoucher && totals.discount > 0) {
+      discountRow.style.display = 'flex';
+      if (discountCodeEl) discountCodeEl.textContent = appliedVoucher.voucher_code;
+      if (discountAmountEl) discountAmountEl.textContent = `-${formatRupiah(totals.discount)}`;
+    } else {
+      discountRow.style.display = 'none';
+    }
+  }
+
+  if (appliedVoucher && totals.voucherWarning) {
+    setFeedback('voucherFeedback', totals.voucherWarning, 'warning');
+  } else if (appliedVoucher && totals.discount > 0) {
+    setFeedback('voucherFeedback', `Voucher ${appliedVoucher.voucher_code} aktif! Potongan ${formatRupiah(totals.discount)}.`, 'success');
+  }
+
+  if (totalEl) totalEl.textContent = formatRupiah(totals.finalTotal);
+  if (hppEl) hppEl.textContent = formatRupiah(totals.totalHpp);
   if (marginEl) marginEl.textContent = `${formatRupiah(grossProfit)} (${marginPct}%)`;
+  if (estPointsEl) estPointsEl.textContent = `+${totals.estPoints.toLocaleString('id-ID')} poin`;
 
   calculateChange();
 }
 
 function calculateChange() {
-  const totalAmountEl = document.getElementById('cartTotalAmount');
-  if (!totalAmountEl) return;
-  const totalStr = totalAmountEl.textContent.replace(/[^\d]/g, '');
-  const totalAmount = parseInt(totalStr, 10) || 0;
+  const totals = getCartTotals();
   const cashGivenInput = document.getElementById('cashGivenInput');
   const cashGiven = cashGivenInput ? (parseFloat(cashGivenInput.value) || 0) : 0;
-  const change = Math.max(0, cashGiven - totalAmount);
+  const change = Math.max(0, cashGiven - totals.finalTotal);
   const changeDueText = document.getElementById('changeDueText');
   if (changeDueText) changeDueText.textContent = formatRupiah(change);
 }
 
-// Checkout POS process (F02, F03, F04)
+// Checkout POS process (F02, F03, F04 + Member & Voucher)
 async function processCheckout() {
   if (cart.length === 0) {
     alert('Keranjang belanja masih kosong!');
     return;
   }
 
+  const totals = getCartTotals();
+  if (appliedVoucher && totals.voucherWarning) {
+    alert(`Voucher ${appliedVoucher.voucher_code} belum bisa digunakan:\n${totals.voucherWarning}\n\nTambahkan item atau klik "Batal" pada voucher.`);
+    return;
+  }
+
   const paymentMethodEl = document.querySelector('input[name="paymentMethod"]:checked');
   const paymentMethod = paymentMethodEl ? paymentMethodEl.value : 'cash';
   const customerNameEl = document.getElementById('custNameInput');
-  const customerName = (customerNameEl && customerNameEl.value) ? customerNameEl.value : 'Pelanggan Walk-in';
+  const customerName = (customerNameEl && customerNameEl.value.trim()) ? customerNameEl.value.trim() : 'Pelanggan Walk-in';
   const cashGivenInput = document.getElementById('cashGivenInput');
   const cashGiven = cashGivenInput ? (parseFloat(cashGivenInput.value) || 0) : 0;
 
+  if (paymentMethod === 'cash' && cashGiven > 0 && cashGiven < totals.finalTotal) {
+    alert(`Uang diterima (${formatRupiah(cashGiven)}) kurang dari total bayar (${formatRupiah(totals.finalTotal)}).`);
+    return;
+  }
+
   const payload = {
-    outlet_id: currentUser.outlet_id || 1,
-    cashier_id: currentUser.id || 1,
     customer_name: customerName,
     payment_method: paymentMethod,
     cash_given: cashGiven,
+    member_id: selectedMember ? selectedMember.id : null,
+    voucher_code: appliedVoucher ? appliedVoucher.voucher_code : null,
     items: cart.map(i => ({ product_id: i.product.id, quantity: i.quantity }))
   };
 
   const btn = document.getElementById('btnCheckout');
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `⏳ Menyimpan ke MySQL...`;
+    btn.innerHTML = `⏳ Menyimpan ke MariaDB...`;
   }
 
   try {
@@ -463,7 +764,7 @@ async function processCheckout() {
 
     const data = await res.json();
     if (!res.ok) {
-      alert(`Gagal transaksi: ${data.error}`);
+      alert(`Gagal transaksi: ${data.error || 'Terjadi kesalahan.'}`);
       return;
     }
 
@@ -472,10 +773,12 @@ async function processCheckout() {
 
     // Refresh state
     cart = [];
+    if (cashGivenInput) cashGivenInput.value = '';
+    resetMember();
     renderCart();
-    loadDashboardStats();
-    loadInventory();
-    loadCriticalAlerts();
+    if (document.getElementById('dashOmzet')) loadDashboardStats();
+    if (document.getElementById('inventoryTableBody')) loadInventory();
+    if (document.getElementById('alertBadgeCount') || document.getElementById('alertsContainer')) loadCriticalAlerts();
 
     if (data.critical_alerts && data.critical_alerts.length > 0) {
       console.warn('⚠️ Alert Stok Kritis Terpicu:', data.critical_alerts);
@@ -486,6 +789,7 @@ async function processCheckout() {
     if (btn) {
       btn.disabled = false;
       btn.innerHTML = `✅ Simpan Transaksi & Potong Stok`;
+      updateUserDisplay();
     }
   }
 }
@@ -493,7 +797,7 @@ async function processCheckout() {
 // Show ESC/POS Receipt Modal
 function showReceiptModal(data) {
   const outNameEl = document.getElementById('receiptOutletName');
-  if (outNameEl) outNameEl.textContent = currentUser.outlet_name;
+  if (outNameEl && currentUser) outNameEl.textContent = currentUser.outlet_name;
 
   const invEl = document.getElementById('receiptInvoiceNo');
   if (invEl) invEl.textContent = data.invoice_no;
@@ -502,11 +806,21 @@ function showReceiptModal(data) {
   if (dateEl) dateEl.textContent = new Date().toLocaleString('id-ID');
 
   const cashierEl = document.getElementById('receiptCashier');
-  if (cashierEl) cashierEl.textContent = currentUser.full_name;
+  if (cashierEl && currentUser) cashierEl.textContent = currentUser.full_name;
 
   const custEl = document.getElementById('receiptCustomer');
-  const custInput = document.getElementById('custNameInput');
-  if (custEl && custInput) custEl.textContent = custInput.value;
+  if (custEl) custEl.textContent = data.customer_name || 'Pelanggan Walk-in';
+
+  const memberRow = document.getElementById('receiptMemberRow');
+  const memberNameEl = document.getElementById('receiptMemberName');
+  if (memberRow && memberNameEl) {
+    if (data.member_name) {
+      memberRow.style.display = 'block';
+      memberNameEl.textContent = data.member_tier ? `${data.member_name} (${data.member_tier})` : data.member_name;
+    } else {
+      memberRow.style.display = 'none';
+    }
+  }
 
   const table = document.getElementById('receiptItemsTable');
   if (table) {
@@ -514,11 +828,36 @@ function showReceiptModal(data) {
     data.items.forEach(it => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td style="padding:2px 0;">${it.name} <br> <small style="color:#666;">${it.quantity} x ${formatRupiah(it.unit_price)}</small></td>
+        <td style="padding:2px 0;">${escapeHtmlText(it.name)} <br> <small style="color:#666;">${it.quantity} x ${formatRupiah(it.unit_price)}</small></td>
         <td style="text-align:right; font-weight:700; vertical-align:middle; padding:2px 0;">${formatRupiah(it.subtotal)}</td>
       `;
       table.appendChild(tr);
     });
+  }
+
+  const hasDiscount = Number(data.discount_amount || 0) > 0;
+  const subRow = document.getElementById('receiptSubtotalRow');
+  const subAmt = document.getElementById('receiptSubtotalAmount');
+  if (subRow && subAmt) {
+    if (hasDiscount) {
+      subRow.style.display = 'flex';
+      subAmt.textContent = formatRupiah(data.subtotal_amount ?? (Number(data.total_amount) + Number(data.discount_amount)));
+    } else {
+      subRow.style.display = 'none';
+    }
+  }
+
+  const discRow = document.getElementById('receiptDiscountRow');
+  const discCode = document.getElementById('receiptVoucherCode');
+  const discAmt = document.getElementById('receiptDiscountAmount');
+  if (discRow && discCode && discAmt) {
+    if (hasDiscount) {
+      discRow.style.display = 'flex';
+      discCode.textContent = data.voucher_code || 'VOUCHER';
+      discAmt.textContent = `-${formatRupiah(data.discount_amount)}`;
+    } else {
+      discRow.style.display = 'none';
+    }
   }
 
   const totEl = document.getElementById('receiptTotalAmount');
@@ -527,13 +866,27 @@ function showReceiptModal(data) {
   const methEl = document.getElementById('receiptPaymentMethod');
   if (methEl) methEl.textContent = data.payment_method === 'cash' ? 'Cash' : 'QRIS Sandbox';
 
-  const cashGivenInput = document.getElementById('cashGivenInput');
-  const cashGivenVal = cashGivenInput ? parseFloat(cashGivenInput.value) : data.total_amount;
   const cashGivenEl = document.getElementById('receiptCashGiven');
-  if (cashGivenEl) cashGivenEl.textContent = formatRupiah(data.payment_method === 'cash' ? (cashGivenVal || data.total_amount) : data.total_amount);
+  if (cashGivenEl) {
+    const paid = data.cash_given !== undefined ? data.cash_given : data.total_amount;
+    cashGivenEl.textContent = formatRupiah(paid);
+  }
 
   const changeEl = document.getElementById('receiptChangeDue');
   if (changeEl) changeEl.textContent = formatRupiah(data.change_due);
+
+  const pointsSection = document.getElementById('receiptPointsSection');
+  const pointsEarnedEl = document.getElementById('receiptPointsEarned');
+  const newPointsEl = document.getElementById('receiptNewPointsBalance');
+  if (pointsSection && pointsEarnedEl && newPointsEl) {
+    if (data.member_name) {
+      pointsSection.style.display = 'block';
+      pointsEarnedEl.textContent = `+${Number(data.points_earned || 0).toLocaleString('id-ID')} poin`;
+      newPointsEl.textContent = `${Number(data.new_points_balance || 0).toLocaleString('id-ID')} poin`;
+    } else {
+      pointsSection.style.display = 'none';
+    }
+  }
 
   const hppEl = document.getElementById('receiptTotalHpp');
   if (hppEl) hppEl.textContent = formatRupiah(data.total_hpp);
@@ -622,7 +975,7 @@ function renderRecipeTable(products) {
   if (!tbody) return;
   tbody.innerHTML = '';
 
-  const isManagerOrOwner = ['owner', 'manager'].includes(currentUser.role);
+  const isManagerOrOwner = currentUser && ['owner', 'manajer'].includes(normalizeRole(currentUser.role));
 
   products.forEach(p => {
     const tr = document.createElement('tr');
@@ -933,8 +1286,9 @@ async function loadInventory() {
     const tbody = document.getElementById('inventoryTableBody');
     if (tbody) {
       tbody.innerHTML = '';
-      const isWarehouseOrManager = ['owner', 'manager', 'warehouse'].includes(currentUser.role);
-      const isManagerOrOwner = ['owner', 'manager'].includes(currentUser.role);
+      const role = currentUser ? normalizeRole(currentUser.role) : '';
+      const isWarehouseOrManager = ['owner', 'manajer', 'staff_gudang'].includes(role);
+      const isManagerOrOwner = ['owner', 'manajer'].includes(role);
 
       allIngredients.forEach(ing => {
         const isCritical = parseInt(ing.is_critical, 10) === 1;

@@ -2,75 +2,193 @@
 /**
  * Autentikasi & RBAC (Role-Based Access Control) - F01
  * PRD KopiKita Kelompok 9 (Three Musketeers)
+ *
+ * Mendukung 6 stakeholder:
+ * owner, manajer, kasir, barista, staff_gudang, akuntan
+ * (beserta kompatibilitas alias role bahasa Inggris pada skema lama:
+ * manager, cashier, warehouse, accountant).
  */
 
 if (session_status() === PHP_SESSION_NONE) {
+    $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => $isHttps,
+    ]);
     session_start();
 }
 
 require_once __DIR__ . '/../config/db.php';
 
 /**
- * Inisialisasi simulasi pengguna default jika belum ada sesi
+ * Normalisasi nama role (mendukung kontrak Bahasa Indonesia & alias English lama).
+ */
+function normalize_role(string $role): string {
+    $key = strtolower(trim($role));
+    return match ($key) {
+        'owner' => 'owner',
+        'manajer', 'manager' => 'manajer',
+        'kasir', 'cashier' => 'kasir',
+        'barista' => 'barista',
+        'staff_gudang', 'staf_gudang', 'warehouse' => 'staff_gudang',
+        'akuntan', 'accountant', 'auditor' => 'akuntan',
+        default => $key,
+    };
+}
+
+/**
+ * Matriks RBAC resmi 6 stakeholder KopiKita.
+ */
+function get_rbac_matrix(): array {
+    return [
+        'owner' => [
+            'label' => 'Owner',
+            'home' => 'dashboard.php',
+            'pages' => ['dashboard.php', 'pos.php', 'recipes.php', 'inventory.php'],
+        ],
+        'manajer' => [
+            'label' => 'Manajer Outlet',
+            'home' => 'dashboard.php',
+            'pages' => ['dashboard.php', 'pos.php', 'recipes.php', 'inventory.php'],
+        ],
+        'kasir' => [
+            'label' => 'Kasir',
+            'home' => 'pos.php',
+            'pages' => ['pos.php'],
+        ],
+        'barista' => [
+            'label' => 'Barista',
+            'home' => 'pos.php',
+            'pages' => ['pos.php', 'recipes.php'],
+        ],
+        'staff_gudang' => [
+            'label' => 'Staf Gudang',
+            'home' => 'inventory.php',
+            'pages' => ['inventory.php'],
+        ],
+        'akuntan' => [
+            'label' => 'Akuntan',
+            'home' => 'dashboard.php',
+            'pages' => ['dashboard.php'],
+        ],
+    ];
+}
+
+/**
+ * Label tampilan role yang rapi untuk UI.
+ */
+function get_role_label(string $role): string {
+    $canonical = normalize_role($role);
+    $matrix = get_rbac_matrix();
+    return $matrix[$canonical]['label'] ?? strtoupper($role);
+}
+
+/**
+ * Halaman utama (redirect setelah login) berdasarkan role.
+ */
+function get_role_home_page(string $role): string {
+    $canonical = normalize_role($role);
+    $matrix = get_rbac_matrix();
+    return $matrix[$canonical]['home'] ?? 'index.php';
+}
+
+/**
+ * Periksa apakah user saat ini (atau user tertentu) boleh mengakses halaman tertentu.
+ */
+function can_access_page(string $page, ?array $user = null): bool {
+    $user = $user ?? current_user();
+    if (!$user || empty($user['role'])) {
+        return false;
+    }
+    $canonical = normalize_role((string)$user['role']);
+    $matrix = get_rbac_matrix();
+    if (!isset($matrix[$canonical])) {
+        return false;
+    }
+    return in_array(basename($page), $matrix[$canonical]['pages'], true);
+}
+
+/**
+ * No-op stub untuk kompatibilitas mundur dengan halaman lama (dashboard.php, recipes.php, inventory.php).
+ * Auto-login demo sebagai Owner telah dihapus permanen demi keamanan.
  */
 function init_default_session(): void {
-    if (!isset($_SESSION['user'])) {
-        $_SESSION['user'] = [
-            'id' => 1,
-            'username' => 'owner',
-            'full_name' => 'Hafidz Taufiqurrahman (Owner)',
-            'role' => 'owner',
-            'outlet_id' => 1,
-            'outlet_name' => 'KopiKita Kaliurang (Pusat)'
-        ];
-    }
+    // Sengaja kosong: tidak ada auto-login demo.
 }
 
 /**
- * Cek apakah pengguna sudah login
+ * Cek apakah pengguna sudah login dengan sesi valid.
  */
 function is_logged_in(): bool {
-    return isset($_SESSION['user']) && !empty($_SESSION['user']['id']);
+    return isset($_SESSION['user']) && !empty($_SESSION['user']['id']) && !empty($_SESSION['user']['role']);
 }
 
 /**
- * Ambil data user yang sedang login
+ * Ambil data user yang sedang login.
  */
 function current_user(): ?array {
-    return $_SESSION['user'] ?? null;
+    return is_logged_in() ? $_SESSION['user'] : null;
 }
 
 /**
- * Wajibkan login untuk mengakses halaman
+ * Wajibkan login untuk mengakses halaman.
  */
 function require_login(string $redirect = 'index.php'): void {
     if (!is_logged_in()) {
+        $_SESSION['flash_error'] = 'Silakan login terlebih dahulu untuk mengakses halaman ini.';
         header("Location: $redirect");
         exit;
     }
 }
 
 /**
- * Periksa apakah user memiliki peran yang diizinkan
+ * Periksa apakah user memiliki salah satu peran yang diizinkan (mendukung alias ID/EN).
  */
 function has_role(array|string $roles): bool {
     $user = current_user();
-    if (!$user) return false;
+    if (!$user || empty($user['role'])) {
+        return false;
+    }
 
     if (is_string($roles)) {
         $roles = [$roles];
     }
-    return in_array($user['role'], $roles, true);
+
+    $userRole = normalize_role((string)$user['role']);
+    $normalizedAllowed = array_map(
+        static fn($r): string => normalize_role((string)$r),
+        $roles
+    );
+
+    return in_array($userRole, $normalizedAllowed, true);
 }
 
 /**
- * Batasi akses berdasarkan peran RBAC
+ * Batasi akses berdasarkan peran RBAC dan matriks halaman terpusat.
  */
 function require_role(array|string $roles, string $redirect = 'index.php'): void {
-    require_login();
-    if (!has_role($roles)) {
-        $_SESSION['flash_error'] = 'Akses ditolak: Peran Anda tidak memiliki hak akses ke halaman tersebut.';
-        header("Location: $redirect");
+    require_login($redirect);
+
+    $user = current_user();
+    $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
+    $managedPages = ['dashboard.php', 'pos.php', 'recipes.php', 'inventory.php'];
+
+    $allowedByRoleArg = has_role($roles);
+    $allowedByPageMatrix = !in_array($currentPage, $managedPages, true) || can_access_page($currentPage, $user);
+
+    if (!$allowedByRoleArg || !$allowedByPageMatrix) {
+        $roleLabel = get_role_label((string)($user['role'] ?? ''));
+        $_SESSION['flash_error'] = "Akses ditolak: Peran {$roleLabel} tidak memiliki hak akses ke halaman {$currentPage}.";
+
+        $homePage = get_role_home_page((string)($user['role'] ?? ''));
+        $target = ($homePage !== '' && $homePage !== $currentPage) ? $homePage : $redirect;
+        if ($target === $currentPage) {
+            $target = 'index.php';
+        }
+        header("Location: $target");
         exit;
     }
 }
@@ -80,6 +198,14 @@ function require_role(array|string $roles, string $redirect = 'index.php'): void
  */
 function requireApiAuth(array|string $allowedRoles = []): array {
     if (session_status() === PHP_SESSION_NONE) {
+        $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'httponly' => true,
+            'samesite' => 'Lax',
+            'secure' => $isHttps,
+        ]);
         session_start();
     }
 
@@ -101,15 +227,16 @@ function requireApiAuth(array|string $allowedRoles = []): array {
 }
 
 /**
- * Login user berdasarkan username dan password
+ * Login user berdasarkan username dan password (wajib bcrypt password_verify + session_regenerate_id).
  */
 function login_user(string $username, string $password): bool|array {
     $db = getDb();
     $stmt = $db->prepare('
-        SELECT u.id, u.username, u.password_hash, u.full_name, u.role, u.outlet_id, o.name as outlet_name
+        SELECT u.id, u.username, u.password_hash, u.full_name, u.role, u.outlet_id, o.name AS outlet_name
         FROM users u
         LEFT JOIN outlets o ON u.outlet_id = o.id
         WHERE u.username = ? AND u.is_active = 1
+        LIMIT 1
     ');
     $stmt->execute([$username]);
     $user = $stmt->fetch();
@@ -118,12 +245,18 @@ function login_user(string $username, string $password): bool|array {
         return false;
     }
 
-    // Verifikasi password wajib menggunakan hash yang aman
-    if (empty($user['password_hash']) || !password_verify($password, $user['password_hash'])) {
+    if (empty($user['password_hash']) || !password_verify($password, (string)$user['password_hash'])) {
         return false;
     }
 
+    // Regenerasi ID sesi setelah autentikasi sukses untuk mencegah session fixation
+    session_regenerate_id(true);
+
     unset($user['password_hash']);
+    $canonicalRole = normalize_role((string)$user['role']);
+    $user['role_canonical'] = $canonicalRole;
+    $user['role_label'] = get_role_label($canonicalRole);
+
     if (empty($user['outlet_name'])) {
         $user['outlet_name'] = 'Semua Outlet (Konsolidasi)';
     }
@@ -133,27 +266,25 @@ function login_user(string $username, string $password): bool|array {
 }
 
 /**
- * Beralih peran instan untuk simulasi RBAC F01
+ * Logout user secara bersih (hapus data sesi & cookie sesi).
  */
-function switch_user_by_role(string $role): bool|array {
-    $db = getDb();
-    $stmt = $db->prepare('
-        SELECT u.id, u.username, u.full_name, u.role, u.outlet_id, o.name as outlet_name
-        FROM users u
-        LEFT JOIN outlets o ON u.outlet_id = o.id
-        WHERE u.role = ? AND u.is_active = 1
-        ORDER BY u.id ASC LIMIT 1
-    ');
-    $stmt->execute([$role]);
-    $user = $stmt->fetch();
+function logout_user(): void {
+    $_SESSION = [];
 
-    if ($user) {
-        if (empty($user['outlet_name'])) {
-            $user['outlet_name'] = 'Semua Outlet (Konsolidasi)';
-        }
-        $_SESSION['user'] = $user;
-        return $user;
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
+        setcookie(
+            session_name(),
+            '',
+            time() - 42000,
+            $params['path'],
+            $params['domain'],
+            (bool)$params['secure'],
+            (bool)$params['httponly']
+        );
     }
-    return false;
-}
 
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_destroy();
+    }
+}

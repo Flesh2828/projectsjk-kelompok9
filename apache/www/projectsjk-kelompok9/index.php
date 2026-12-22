@@ -1,276 +1,432 @@
 <?php
 /**
- * Halaman Utama & Autentikasi RBAC (F01)
- * Sesuai PRD KopiKita Bagian 7.1 (PHP Native 8.x & MySQL XAMPP)
- * Pure Semantic HTML5 & CSS3 (Figma: ui kopikita)
+ * Halaman Login Staf & 6 Stakeholder RBAC (F01)
+ * KopiKita - PHP Native 8.x & MariaDB via PDO
+ * Login demo 1-klik telah dihapus; autentikasi wajib menggunakan password_verify().
  */
 require_once __DIR__ . '/includes/auth.php';
 
-$error = '';
-$success = '';
-
-if (!empty($_SESSION['flash_error'])) {
-    $error = $_SESSION['flash_error'];
-    unset($_SESSION['flash_error']);
-}
-
-// Handle Switch Role Instant (Simulasi PRD)
-if (isset($_GET['switch_role'])) {
-    $role = $_GET['switch_role'];
-    $user = switch_user_by_role($role);
-    if ($user) {
-        $success = "Berhasil beralih ke peran: {$user['full_name']} (" . strtoupper($role) . ")";
-    } else {
-        $error = "Peran {$role} tidak ditemukan.";
-    }
-}
-
 // Handle Logout
 if (isset($_GET['logout'])) {
-    $_SESSION = [];
-    if (session_id()) {
-        session_destroy();
+    logout_user();
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
     }
+    $_SESSION['flash_success'] = 'Anda telah berhasil keluar dari sistem.';
     header('Location: index.php');
     exit;
 }
 
-// Handle Form Login POST
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username'] ?? '');
-    $password = trim($_POST['password'] ?? '');
+// Jika sudah login, langsung arahkan ke halaman utama sesuai peran
+if (is_logged_in()) {
+    $activeUser = current_user();
+    header('Location: ' . get_role_home_page((string)($activeUser['role'] ?? '')));
+    exit;
+}
 
-    if (!empty($username) && !empty($password)) {
-        $user = login_user($username, $password);
-        if ($user) {
-            if ($user['role'] === 'warehouse') {
-                header('Location: inventory.php');
-            } elseif ($user['role'] === 'barista') {
-                header('Location: recipes.php');
-            } elseif ($user['role'] === 'accountant') {
-                header('Location: dashboard.php');
-            } else {
-                header('Location: pos.php');
-            }
-            exit;
-        } else {
-            $error = 'Username atau password salah! Coba gunakan username: owner, manager1, kasir1, dll.';
-        }
+$error = '';
+$success = '';
+$lastUsername = '';
+
+if (!empty($_SESSION['flash_error'])) {
+    $error = (string)$_SESSION['flash_error'];
+    unset($_SESSION['flash_error']);
+}
+if (!empty($_SESSION['flash_success'])) {
+    $success = (string)$_SESSION['flash_success'];
+    unset($_SESSION['flash_success']);
+}
+
+// Handle Form Login POST
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    $lastUsername = trim((string)($_POST['username'] ?? ''));
+    $password = (string)($_POST['password'] ?? '');
+
+    if ($lastUsername === '' || $password === '') {
+        $error = 'Username dan password wajib diisi.';
     } else {
-        $error = 'Silakan isi username dan password.';
+        $user = login_user($lastUsername, $password);
+        if ($user) {
+            header('Location: ' . get_role_home_page((string)$user['role']));
+            exit;
+        }
+        $error = 'Username atau password salah, atau akun tidak aktif. Silakan periksa kembali.';
     }
 }
 
-init_default_session();
-$currentUser = current_user();
+$rbacRoles = get_rbac_matrix();
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KopiKita - Autentikasi RBAC & Portal Masuk (F01)</title>
+  <title>KopiKita — Login Staf &amp; Manajemen</title>
   <link rel="stylesheet" href="public/css/style.css">
+  <style>
+    .staff-login-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(197, 137, 64, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 88% 82%, rgba(61, 35, 20, 0.12) 0%, transparent 45%),
+        var(--color-bg-canvas);
+      overflow-y: auto;
+    }
+
+    .staff-login-shell {
+      width: 100%;
+      max-width: 920px;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      background: #ffffff;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--elevation-9);
+      overflow: hidden;
+    }
+
+    .staff-login-brand {
+      background: linear-gradient(155deg, var(--color-primary-darker) 0%, var(--color-primary-dark) 58%, var(--color-primary) 100%);
+      color: #ffffff;
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .staff-brand-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .staff-brand-top .brand-badge {
+      width: 44px;
+      height: 44px;
+      font-size: 22px;
+    }
+
+    .staff-login-brand h1 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .staff-login-brand p {
+      font-size: 13px;
+      color: var(--color-accent-sand);
+      line-height: 1.6;
+    }
+
+    .role-summary-box {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+    }
+
+    .role-summary-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--color-primary-light);
+      margin-bottom: 10px;
+    }
+
+    .role-chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .role-info-chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .staff-login-form-pane {
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .staff-login-form-pane h2 {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--color-text-primary);
+      margin-bottom: 4px;
+    }
+
+    .staff-login-subtitle {
+      font-size: 13px;
+      color: var(--color-text-tertiary);
+      margin-bottom: 22px;
+    }
+
+    .password-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-input-wrap .form-control-native {
+      height: 42px;
+      padding-right: 44px;
+    }
+
+    .btn-toggle-pw {
+      position: absolute;
+      right: 6px;
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--color-text-tertiary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+
+    .btn-toggle-pw:hover,
+    .btn-toggle-pw:focus-visible {
+      background: var(--color-surface);
+      color: var(--color-primary-dark);
+      outline: none;
+    }
+
+    .staff-login-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 22px 0 14px;
+      font-size: 11px;
+      color: var(--color-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .staff-login-divider::before,
+    .staff-login-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--color-border);
+    }
+
+    .member-portal-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--color-primary-subtle);
+      border: 1px solid var(--color-border-accent);
+      border-radius: var(--radius-lg);
+    }
+
+    .member-portal-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 12px;
+      background: #ffffff;
+      border: 1px solid var(--color-primary);
+      border-radius: var(--radius-md);
+      color: var(--color-primary);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: all var(--transition-fast);
+    }
+
+    .member-portal-link:hover {
+      background: var(--color-primary);
+      color: #ffffff;
+    }
+
+    @media (max-width: 760px) {
+      .staff-login-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .staff-login-brand,
+      .staff-login-form-pane {
+        padding: 24px 20px;
+      }
+
+      .member-portal-card {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
 </head>
-<body class="app-shell" style="overflow-y:auto;">
+<body class="staff-login-page">
 
-  <?php include __DIR__ . '/includes/navbar.php'; ?>
+  <main class="staff-login-shell">
+    <!-- Panel Kiri: Identitas KopiKita & Informasi Stakeholder -->
+    <section class="staff-login-brand" aria-label="Informasi Sistem KopiKita">
+      <div>
+        <div class="staff-brand-top" style="margin-bottom:26px;">
+          <span class="brand-badge">☕</span>
+          <div>
+            <div style="font-size:18px; font-weight:800; line-height:1.1;">KopiKita</div>
+            <div style="font-size:11px; color:var(--color-accent-sand);">Multi-Outlet Operations System</div>
+          </div>
+        </div>
 
-  <main class="page-container" style="max-width:1100px;">
-    <?php if ($error): ?>
-      <div class="native-alert native-alert--danger">
-        <span>⚠️</span> <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
+        <h1>Portal Operasional Staf &amp; Manajemen</h1>
+        <p>
+          Masuk dengan akun kerja terdaftar Anda untuk mengakses modul POS Kasir,
+          Resep &amp; HPP Dinamis, Inventori Stok, atau Dashboard Laba-Rugi sesuai hak akses RBAC.
+        </p>
       </div>
-    <?php endif; ?>
 
-    <?php if ($success): ?>
-      <div class="native-alert native-alert--success">
-        <span>✅</span> <?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?>
+      <div class="role-summary-box">
+        <div class="role-summary-title">6 Peran Stakeholder Terdaftar (RBAC Ketat)</div>
+        <div class="role-chip-grid">
+          <?php foreach ($rbacRoles as $roleKey => $meta): ?>
+            <span class="role-info-chip"><?= htmlspecialchars($meta['label'], ENT_QUOTES, 'UTF-8') ?></span>
+          <?php endforeach; ?>
+        </div>
+        <div style="font-size:11px; color:var(--color-accent-sand); margin-top:10px; line-height:1.45;">
+          Setelah autentikasi berhasil, Anda otomatis diarahkan ke halaman kerja utama sesuai peran akun.
+        </div>
       </div>
-    <?php endif; ?>
+    </section>
 
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:24px;">
-      <!-- Kolom Kiri: Sesi Aktif & Form Login -->
-      <section>
-        <!-- Kartu Sesi Aktif -->
-        <div class="data-card">
-          <header class="data-card__header">
-            <h3>👤 Sesi Pengguna Aktif</h3>
-          </header>
-          <div style="padding:20px;">
-            <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
-              <div class="user-avatar-circle" style="width:48px; height:48px; font-size:20px;">
-                <?= htmlspecialchars(strtoupper(substr($currentUser['username'] ?? 'U', 0, 1)), ENT_QUOTES, 'UTF-8') ?>
-              </div>
-              <div>
-                <h3 style="font-size:16px; font-weight:700; color:var(--color-text-primary); margin-bottom:2px;"><?= htmlspecialchars($currentUser['full_name'], ENT_QUOTES, 'UTF-8') ?></h3>
-                <span class="status-pill" style="background:var(--color-primary-light); color:var(--color-primary-dark); border-color:transparent;">
-                  Role: <?= htmlspecialchars(strtoupper($currentUser['role']), ENT_QUOTES, 'UTF-8') ?>
-                </span>
-                <span class="status-pill" style="margin-left:4px;">
-                  📍 <?= htmlspecialchars($currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?>
-                </span>
-              </div>
-            </div>
+    <!-- Panel Kanan: Form Login Asli -->
+    <section class="staff-login-form-pane" aria-label="Formulir Login Staf">
+      <h2>Masuk ke Akun Staf</h2>
+      <p class="staff-login-subtitle">Gunakan username dan password yang diberikan administrator.</p>
 
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              <?php if (has_role(['owner', 'manager', 'cashier', 'accountant'])): ?>
-                <a href="pos.php" class="btn-checkout-primary" style="text-align:center; text-decoration:none;">
-                  🧾 Buka Antarmuka POS Kasir (F02)
-                </a>
-              <?php endif; ?>
-              <?php if (has_role(['owner', 'manager', 'accountant'])): ?>
-                <a href="dashboard.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
-                  📊 Buka Dashboard Laba-Rugi (F06)
-                </a>
-              <?php endif; ?>
-              <?php if (has_role(['owner', 'manager', 'barista', 'accountant'])): ?>
-                <a href="recipes.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
-                  📖 Buka Resep & BOM (F03)
-                </a>
-              <?php endif; ?>
-              <?php if (has_role(['owner', 'manager', 'barista', 'warehouse', 'accountant'])): ?>
-                <a href="inventory.php" class="btn-add-item" style="padding:10px; text-align:center; text-decoration:none;">
-                  📦 Buka Inventori & Stok Kritis (F04/F05)
-                </a>
-              <?php endif; ?>
-            </div>
+      <?php if ($error !== ''): ?>
+        <div class="native-alert native-alert--danger" role="alert" style="margin-bottom:16px;">
+          <span>⚠️</span> <span><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></span>
+        </div>
+      <?php endif; ?>
+
+      <?php if ($success !== ''): ?>
+        <div class="native-alert native-alert--success" role="status" style="margin-bottom:16px;">
+          <span>✅</span> <span><?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?></span>
+        </div>
+      <?php endif; ?>
+
+      <form method="POST" action="index.php" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="form-group-custom">
+          <label for="username">Username</label>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            class="form-control-native"
+            style="height:42px;"
+            value="<?= htmlspecialchars($lastUsername, ENT_QUOTES, 'UTF-8') ?>"
+            placeholder="Masukkan username kerja"
+            autocomplete="username"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="none"
+            enterkeyhint="next"
+            required
+            autofocus
+          >
+        </div>
+
+        <div class="form-group-custom">
+          <label for="password">Password</label>
+          <div class="password-input-wrap">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              class="form-control-native"
+              placeholder="Masukkan password akun"
+              autocomplete="current-password"
+              enterkeyhint="done"
+              required
+            >
+            <button
+              type="button"
+              id="togglePasswordBtn"
+              class="btn-toggle-pw"
+              aria-label="Tampilkan password"
+              aria-pressed="false"
+              title="Tampilkan / sembunyikan password"
+            >
+              <svg id="eyeIconShow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="eyeIconHide" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
           </div>
         </div>
 
-        <!-- Form Login Manual -->
-        <div class="data-card">
-          <header class="data-card__header">
-            <h3>🔐 Login Manual Pengguna</h3>
-          </header>
-          <div style="padding:20px;">
-            <form method="POST" action="index.php" style="display:flex; flex-direction:column; gap:14px;">
-              <div class="form-group-custom">
-                <label for="username">Username</label>
-                <input type="text" id="username" name="username" class="form-control-native" placeholder="Contoh: owner, kasir1, gudang1" required>
-              </div>
+        <button type="submit" class="btn-checkout-primary" style="margin-top:6px; padding:12px 16px;">
+          🔐 Masuk ke Sistem
+        </button>
+      </form>
 
-              <div class="form-group-custom">
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" class="form-control-native" value="password123" required>
-                <small style="color:var(--color-text-muted); font-size:11px;">Password default pengujian: <code>password123</code></small>
-              </div>
+      <div style="font-size:11px; color:var(--color-text-muted); margin-top:12px; text-align:center;">
+        Lupa password? Hubungi <strong>Owner</strong> atau <strong>Manajer Outlet</strong> untuk reset akun.
+      </div>
 
-              <button type="submit" class="btn-checkout-primary" style="margin-top:6px;">
-                🚪 Masuk ke Sistem
-              </button>
-            </form>
-          </div>
+      <div class="staff-login-divider">Atau</div>
+
+      <div class="member-portal-card">
+        <div>
+          <div style="font-size:12px; font-weight:700; color:var(--color-primary-dark);">Pelanggan KopiKita?</div>
+          <div style="font-size:11px; color:var(--color-text-tertiary);">Cek saldo poin loyalitas &amp; voucher aktif Anda.</div>
         </div>
-      </section>
-
-      <!-- Kolom Kanan: 1-Click Simulasi 6 Peran & Matriks RBAC -->
-      <section>
-        <!-- 1-Click Role Switcher -->
-        <div class="data-card">
-          <header class="data-card__header">
-            <h3>⚡ 1-Click Simulasi 6 Peran Pengguna</h3>
-            <span class="status-pill" style="background:var(--color-success-bg); color:var(--color-success);">F01 RBAC</span>
-          </header>
-          <div style="padding:16px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-            <a href="index.php?switch_role=owner" class="outlet-switcher-card" style="margin-bottom:0; text-decoration:none;">
-              <strong style="color:var(--color-primary-dark); font-size:13px;">1. Owner (Hafidz)</strong>
-              <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:2px;">Akses penuh agregat seluruh cabang</div>
-            </a>
-
-            <a href="index.php?switch_role=manager" class="outlet-switcher-card" style="margin-bottom:0; text-decoration:none;">
-              <strong style="color:var(--color-success); font-size:13px;">2. Manajer (Hanif)</strong>
-              <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:2px;">Kelola cabang 1, BOM resep & stok</div>
-            </a>
-
-            <a href="index.php?switch_role=cashier" class="outlet-switcher-card" style="margin-bottom:0; text-decoration:none;">
-              <strong style="color:var(--color-accent); font-size:13px;">3. Kasir (Dzaky)</strong>
-              <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:2px;">Akses transaksi POS kasir</div>
-            </a>
-
-            <a href="index.php?switch_role=barista" class="outlet-switcher-card" style="margin-bottom:0; text-decoration:none;">
-              <strong style="color:var(--color-info); font-size:13px;">4. Barista (Rafie)</strong>
-              <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:2px;">Melihat panduan takaran resep</div>
-            </a>
-
-            <a href="index.php?switch_role=warehouse" class="outlet-switcher-card" style="margin-bottom:0; text-decoration:none;">
-              <strong style="color:var(--color-text-primary); font-size:13px;">5. Gudang (Imad)</strong>
-              <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:2px;">Akses mutasi stok & restok</div>
-            </a>
-
-            <a href="index.php?switch_role=accountant" class="outlet-switcher-card" style="margin-bottom:0; text-decoration:none;">
-              <strong style="color:var(--color-danger); font-size:13px;">6. Auditor (Siti)</strong>
-              <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:2px;">Audit laporan keuangan read-only</div>
-            </a>
-          </div>
-        </div>
-
-        <!-- Matriks RBAC PRD -->
-        <div class="data-card">
-          <header class="data-card__header">
-            <h3>🛡️ Matriks Hak Akses RBAC (PRD KopiKita)</h3>
-          </header>
-          <div class="table-responsive">
-            <table class="native-table" style="text-align:center;">
-              <thead>
-                <tr>
-                  <th style="text-align:left;">Peran Pengguna</th>
-                  <th>POS</th>
-                  <th>Inventori</th>
-                  <th>Resep BOM</th>
-                  <th>Laba-Rugi</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td style="text-align:left; font-weight:700;">Owner</td>
-                  <td>✅</td>
-                  <td>✅</td>
-                  <td>✅</td>
-                  <td><span class="status-pill" style="background:var(--color-success-bg); color:var(--color-success);">Konsolidasi</span></td>
-                </tr>
-                <tr>
-                  <td style="text-align:left; font-weight:700;">Manajer Outlet</td>
-                  <td>✅</td>
-                  <td>✅</td>
-                  <td>✅</td>
-                  <td><span class="status-pill">Cabang</span></td>
-                </tr>
-                <tr>
-                  <td style="text-align:left; font-weight:700; color:var(--color-primary);">Kasir</td>
-                  <td><strong style="color:var(--color-primary);">✅ Utama</strong></td>
-                  <td>❌</td>
-                  <td>❌</td>
-                  <td>❌</td>
-                </tr>
-                <tr>
-                  <td style="text-align:left; font-weight:700;">Barista</td>
-                  <td>❌</td>
-                  <td>👁️ Lihat</td>
-                  <td>👁️ Lihat</td>
-                  <td>❌</td>
-                </tr>
-                <tr>
-                  <td style="text-align:left; font-weight:700;">Staf Gudang</td>
-                  <td>❌</td>
-                  <td><strong style="color:var(--color-success);">✅ Kelola</strong></td>
-                  <td>❌</td>
-                  <td>❌</td>
-                </tr>
-                <tr>
-                  <td style="text-align:left; font-weight:700;">Akuntan / Auditor</td>
-                  <td>👁️ Read-only</td>
-                  <td>👁️ Read-only</td>
-                  <td>👁️ Read-only</td>
-                  <td><strong style="color:var(--color-success);">✅ Audit</strong></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-    </div>
+        <a href="member/login.php" class="member-portal-link">
+          Portal Member &rarr;
+        </a>
+      </div>
+    </section>
   </main>
 
+  <script>
+    (function () {
+      const toggleBtn = document.getElementById('togglePasswordBtn');
+      const passwordInput = document.getElementById('password');
+      const eyeShow = document.getElementById('eyeIconShow');
+      const eyeHide = document.getElementById('eyeIconHide');
+
+      if (!toggleBtn || !passwordInput) return;
+
+      toggleBtn.addEventListener('click', function () {
+        const isShowing = passwordInput.type === 'text';
+        passwordInput.type = isShowing ? 'password' : 'text';
+        toggleBtn.setAttribute('aria-pressed', isShowing ? 'false' : 'true');
+        toggleBtn.setAttribute('aria-label', isShowing ? 'Tampilkan password' : 'Sembunyikan password');
+        if (eyeShow) eyeShow.style.display = isShowing ? 'block' : 'none';
+        if (eyeHide) eyeHide.style.display = isShowing ? 'none' : 'block';
+        passwordInput.focus();
+      });
+    })();
+  </script>
 </body>
 </html>

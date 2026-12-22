@@ -1,63 +1,198 @@
 <?php
 /**
- * API Transaksi Kasir POS & Pemotongan Stok Otomatis BOM (F02, F03, F04)
- * Menjamin target SLA PRD <= 1.5 detik
+ * API Transaksi Kasir POS, Lookup Member, Voucher & Pemotongan Stok Otomatis BOM (F02, F03, F04)
+ * Menjamin target SLA PRD <= 1.5 detik dan atomicity penuh via PDO Transaction.
  */
 
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../includes/auth.php';
 
-// POS hanya menerima request POST
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-    http_response_code(405);
-    echo json_encode([
-        'error' => 'Method Not Allowed',
-        'message' => 'Metode request tidak diizinkan. Gunakan POST.'
-    ]);
-    exit;
-}
-
 // Pastikan pengguna sudah login
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode([
-        'error' => 'Unauthorized',
-        'message' => 'Silakan login terlebih dahulu.'
-    ]);
-    exit;
-}
-
-// POS hanya dapat digunakan oleh owner, manager, dan cashier
-if (!has_role(['owner', 'manager', 'cashier'])) {
-    http_response_code(403);
-    echo json_encode([
-        'error' => 'Forbidden',
-        'message' => 'Anda tidak memiliki izin melakukan transaksi POS.'
+        'error' => 'Unauthorized: Silakan login terlebih dahulu.'
     ]);
     exit;
 }
 
 require_once __DIR__ . '/../config/db.php';
 
-$startTime = microtime(true);
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$action = $_GET['action'] ?? '';
 $db = getDb();
+
+// =========================================================================
+// 1. GET ?action=lookup_member&q=... (Pencarian Member & Voucher Aktif)
+// =========================================================================
+if ($method === 'GET' && $action === 'lookup_member') {
+    if (!has_role(['owner', 'manajer', 'kasir', 'barista'])) {
+        http_response_code(403);
+        echo json_encode([
+            'error' => 'Forbidden: Peran Anda tidak memiliki izin mencari data member.'
+        ]);
+        exit;
+    }
+
+    $query = trim((string)($_GET['q'] ?? ''));
+    if ($query === '') {
+        http_response_code(400);
+        echo json_encode([
+            'error' => 'Masukkan nomor HP atau kode member terlebih dahulu.'
+        ]);
+        exit;
+    }
+
+    $digitsOnly = preg_replace('/\D+/', '', $query) ?? '';
+    $phoneVariantA = $digitsOnly;
+    $phoneVariantB = $digitsOnly;
+
+    if ($digitsOnly !== '') {
+        if (str_starts_with($digitsOnly, '62')) {
+            $phoneVariantB = '0' . substr($digitsOnly, 2);
+        } elseif (str_starts_with($digitsOnly, '0')) {
+            $phoneVariantB = '62' . substr($digitsOnly, 1);
+        }
+    }
+
+    try {
+        if ($digitsOnly !== '') {
+            $stmtMember = $db->prepare("
+                SELECT id, member_code, name, phone, tier, points_active, points_cumulative
+                FROM members
+                WHERE UPPER(member_code) = UPPER(?)
+                   OR phone = ?
+                   OR REPLACE(REPLACE(REPLACE(phone, '-', ''), ' ', ''), '+', '') IN (?, ?)
+                LIMIT 1
+            ");
+            $stmtMember->execute([$query, $query, $phoneVariantA, $phoneVariantB]);
+        } else {
+            $stmtMember = $db->prepare("
+                SELECT id, member_code, name, phone, tier, points_active, points_cumulative
+                FROM members
+                WHERE UPPER(member_code) = UPPER(?)
+                   OR phone = ?
+                LIMIT 1
+            ");
+            $stmtMember->execute([$query, $query]);
+        }
+
+        $member = $stmtMember->fetch();
+
+        if (!$member) {
+            http_response_code(404);
+            echo json_encode([
+                'error' => 'Member tidak ditemukan. Periksa nomor HP atau kode member.'
+            ]);
+            exit;
+        }
+
+        $stmtVouchers = $db->prepare("
+            SELECT
+                mv.id,
+                mv.voucher_code,
+                mv.status,
+                mv.expires_at,
+                vc.id AS catalog_id,
+                vc.code AS catalog_code,
+                vc.title,
+                vc.discount_type,
+                vc.discount_value,
+                vc.min_purchase,
+                vc.cost_points
+            FROM member_vouchers mv
+            JOIN voucher_catalog vc ON mv.catalog_id = vc.id
+            WHERE mv.member_id = ?
+              AND mv.status = 'active'
+              AND (mv.expires_at IS NULL OR mv.expires_at >= NOW())
+            ORDER BY mv.expires_at ASC, mv.id ASC
+        ");
+        $stmtVouchers->execute([(int)$member['id']]);
+        $vouchers = $stmtVouchers->fetchAll();
+
+        $normalizedVouchers = array_map(static function (array $v): array {
+            return [
+                'id' => (int)$v['id'],
+                'voucher_code' => (string)$v['voucher_code'],
+                'status' => (string)$v['status'],
+                'expires_at' => $v['expires_at'],
+                'catalog_id' => (int)$v['catalog_id'],
+                'catalog_code' => (string)$v['catalog_code'],
+                'title' => (string)$v['title'],
+                'discount_type' => (string)$v['discount_type'],
+                'discount_value' => (float)$v['discount_value'],
+                'min_purchase' => (float)$v['min_purchase'],
+                'cost_points' => (int)$v['cost_points'],
+            ];
+        }, $vouchers);
+
+        echo json_encode([
+            'member' => [
+                'id' => (int)$member['id'],
+                'member_code' => (string)$member['member_code'],
+                'name' => (string)$member['name'],
+                'phone' => (string)$member['phone'],
+                'tier' => (string)$member['tier'],
+                'points_active' => (int)$member['points_active'],
+                'points_cumulative' => (int)$member['points_cumulative'],
+            ],
+            'vouchers' => $normalizedVouchers,
+        ]);
+    } catch (PDOException $e) {
+        error_log('[KopiKita POS] Gagal lookup member: ' . $e->getMessage());
+        http_response_code(500);
+        echo json_encode([
+            'error' => 'Gagal mencari data member di database.'
+        ]);
+    }
+    exit;
+}
+
+// =========================================================================
+// 2. POST CHECKOUT POS (Atomic: Order + BOM + Voucher + Points + Ledger)
+// =========================================================================
+if ($method !== 'POST') {
+    http_response_code(405);
+    echo json_encode([
+        'error' => 'Method Not Allowed',
+        'message' => 'Metode request tidak diizinkan. Gunakan POST untuk checkout atau GET ?action=lookup_member untuk mencari member.'
+    ]);
+    exit;
+}
+
+// POS checkout hanya dapat digunakan oleh owner, manajer, dan kasir
+if (!has_role(['owner', 'manajer', 'kasir'])) {
+    http_response_code(403);
+    echo json_encode([
+        'error' => 'Forbidden: Anda tidak memiliki izin melakukan transaksi POS.'
+    ]);
+    exit;
+}
+
+$startTime = microtime(true);
 
 $inputRaw = file_get_contents('php://input');
 $body = json_decode($inputRaw, true);
-
-if (!$body) {
+if (!is_array($body)) {
     $body = $_POST;
 }
 
 $user = current_user();
-
 $outletId = !empty($user['outlet_id']) ? (int)$user['outlet_id'] : 1;
 $cashierId = (int)$user['id'];
-$customerName = !empty($body['customer_name']) ? trim($body['customer_name']) : 'Pelanggan Walk-in';
-$paymentMethod = !empty($body['payment_method']) ? trim($body['payment_method']) : 'cash';
+$customerName = !empty($body['customer_name']) ? trim((string)$body['customer_name']) : 'Pelanggan Walk-in';
+$paymentMethod = !empty($body['payment_method']) ? trim((string)$body['payment_method']) : 'cash';
+if (!in_array($paymentMethod, ['cash', 'qris_sandbox'], true)) {
+    $paymentMethod = 'cash';
+}
 $cashGiven = isset($body['cash_given']) ? (float)$body['cash_given'] : 0.0;
 $items = isset($body['items']) && is_array($body['items']) ? $body['items'] : [];
+
+$rawMemberId = $body['member_id'] ?? null;
+$memberId = ($rawMemberId !== null && $rawMemberId !== '' && (int)$rawMemberId > 0) ? (int)$rawMemberId : null;
+$rawVoucherCode = isset($body['voucher_code']) ? trim((string)$body['voucher_code']) : '';
+$voucherCode = $rawVoucherCode !== '' ? $rawVoucherCode : null;
 
 if (empty($items)) {
     http_response_code(400);
@@ -66,7 +201,7 @@ if (empty($items)) {
 }
 
 // 1. Pra-kalkulasi Item, HPP, Subtotal & Agregasi Takaran BOM
-$totalAmount = 0.0;
+$subtotalAmount = 0.0;
 $totalHpp = 0.0;
 $stockDeductionMap = []; // ingredient_id => total kuantitas pengurangan
 $preparedItems = [];
@@ -86,7 +221,7 @@ foreach ($items as $item) {
     $product = $stmtMenu->fetch();
     if (!$product) {
         http_response_code(400);
-        echo json_encode(['error' => "Menu ID {$menuId} tidak ditemukan atau non-aktif"]);
+        echo json_encode(['error' => "Menu ID {$menuId} tidak ditemukan atau non-aktif."]);
         exit;
     }
 
@@ -95,7 +230,7 @@ foreach ($items as $item) {
     $subtotal = $unitPrice * $qty;
     $subtotalHpp = $unitHpp * $qty;
 
-    $totalAmount += $subtotal;
+    $subtotalAmount += $subtotal;
     $totalHpp += $subtotalHpp;
 
     $preparedItems[] = [
@@ -126,8 +261,8 @@ if (empty($preparedItems)) {
 
 // 2. Verifikasi Ketersediaan Stok Bahan Baku (F04 Atomic Check)
 $stmtCheckStock = $db->prepare('
-    SELECT current_stock 
-    FROM outlet_stocks 
+    SELECT current_stock
+    FROM outlet_stocks
     WHERE outlet_id = ? AND ingredient_id = ?
 ');
 $stmtIngInfo = $db->prepare('SELECT name, unit FROM ingredients WHERE id = ?');
@@ -151,32 +286,153 @@ foreach ($stockDeductionMap as $ingId => $neededQty) {
     }
 }
 
-// 3. Generate No. Invoice & Hitung Kembalian
+// 3. Generate No. Invoice
 $invoiceNo = 'KPK-' . sprintf('%02d', $outletId) . '-' . date('Ymd') . '-' . substr((string)microtime(false), 2, 4);
-$changeDue = $paymentMethod === 'cash' ? max(0.0, $cashGiven - $totalAmount) : 0.0;
 
 try {
     $db->beginTransaction();
 
-    // 4. Simpan Transaksi Induk
-    $stmtInsertTrans = $db->prepare('
-        INSERT INTO transactions (outlet_id, cashier_id, invoice_no, customer_name, payment_method, total_amount, total_hpp, cash_given, change_due, transaction_status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, "completed")
-    ');
+    // 4. Kunci & Validasi Member (jika ada)
+    $member = null;
+    if ($memberId !== null) {
+        $stmtLockMember = $db->prepare('
+            SELECT id, member_code, name, phone, tier, points_active, points_cumulative
+            FROM members
+            WHERE id = ?
+            LIMIT 1
+            FOR UPDATE
+        ');
+        $stmtLockMember->execute([$memberId]);
+        $member = $stmtLockMember->fetch();
+
+        if (!$member) {
+            $db->rollBack();
+            http_response_code(400);
+            echo json_encode(['error' => 'Data member tidak ditemukan.']);
+            exit;
+        }
+
+        if ($customerName === '' || $customerName === 'Pelanggan Walk-in') {
+            $customerName = (string)$member['name'];
+        }
+    }
+
+    // 5. Validasi & Hitung Diskon Voucher di Server (jangan percaya hitungan frontend)
+    $discountAmount = 0.0;
+    $appliedVoucherRow = null;
+    $appliedVoucherCode = null;
+
+    if ($voucherCode !== null) {
+        if ($member === null) {
+            $db->rollBack();
+            http_response_code(400);
+            echo json_encode(['error' => 'Voucher hanya dapat digunakan oleh member terdaftar. Silakan cek member terlebih dahulu.']);
+            exit;
+        }
+
+        $stmtLockVoucher = $db->prepare("
+            SELECT
+                mv.id,
+                mv.member_id,
+                mv.voucher_code,
+                mv.status,
+                mv.expires_at,
+                vc.title,
+                vc.discount_type,
+                vc.discount_value,
+                vc.min_purchase
+            FROM member_vouchers mv
+            JOIN voucher_catalog vc ON mv.catalog_id = vc.id
+            WHERE mv.member_id = ? AND mv.voucher_code = ?
+            LIMIT 1
+            FOR UPDATE
+        ");
+        $stmtLockVoucher->execute([(int)$member['id'], $voucherCode]);
+        $appliedVoucherRow = $stmtLockVoucher->fetch();
+
+        if (!$appliedVoucherRow) {
+            $db->rollBack();
+            http_response_code(400);
+            echo json_encode(['error' => "Kode voucher '{$voucherCode}' tidak ditemukan pada akun member ini."]);
+            exit;
+        }
+
+        if ($appliedVoucherRow['status'] !== 'active') {
+            $db->rollBack();
+            http_response_code(400);
+            echo json_encode(['error' => "Voucher '{$voucherCode}' sudah digunakan atau tidak aktif."]);
+            exit;
+        }
+
+        if (!empty($appliedVoucherRow['expires_at']) && strtotime((string)$appliedVoucherRow['expires_at']) < time()) {
+            $db->rollBack();
+            http_response_code(400);
+            echo json_encode(['error' => "Voucher '{$voucherCode}' sudah kadaluarsa."]);
+            exit;
+        }
+
+        $minPurchase = (float)$appliedVoucherRow['min_purchase'];
+        if ($subtotalAmount < $minPurchase) {
+            $db->rollBack();
+            http_response_code(400);
+            echo json_encode([
+                'error' => 'Belanja belum memenuhi minimum pembelian voucher sebesar Rp ' . number_format($minPurchase, 0, ',', '.') . '.'
+            ]);
+            exit;
+        }
+
+        $discountType = (string)$appliedVoucherRow['discount_type'];
+        $discountValue = (float)$appliedVoucherRow['discount_value'];
+        if ($discountType === 'percent') {
+            $discountAmount = floor($subtotalAmount * ($discountValue / 100));
+        } else {
+            $discountAmount = $discountValue;
+        }
+        $discountAmount = max(0.0, min($subtotalAmount, $discountAmount));
+        $appliedVoucherCode = (string)$appliedVoucherRow['voucher_code'];
+    }
+
+    // 6. Hitung Total Akhir, Kembalian, dan Poin Loyalty (1 poin per Rp1.000 belanja bersih)
+    $finalTotal = max(0.0, $subtotalAmount - $discountAmount);
+
+    if ($paymentMethod === 'cash' && $cashGiven > 0 && $cashGiven < $finalTotal) {
+        $db->rollBack();
+        http_response_code(400);
+        echo json_encode(['error' => 'Uang tunai yang diterima kurang dari total tagihan.']);
+        exit;
+    }
+
+    $effectiveCashGiven = $paymentMethod === 'cash' ? ($cashGiven > 0 ? $cashGiven : $finalTotal) : $finalTotal;
+    $changeDue = $paymentMethod === 'cash' ? max(0.0, $effectiveCashGiven - $finalTotal) : 0.0;
+    $pointsEarned = $member !== null ? (int)floor($finalTotal / 1000) : 0;
+
+    // 7. Simpan Transaksi Induk (beserta member_id, voucher_code, discount_amount, points_earned)
+    $stmtInsertTrans = $db->prepare("
+        INSERT INTO transactions (
+            outlet_id, cashier_id, invoice_no, customer_name, payment_method,
+            total_amount, total_hpp, cash_given, change_due, transaction_status,
+            member_id, voucher_code, discount_amount, points_earned
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?)
+    ");
     $stmtInsertTrans->execute([
         $outletId,
         $cashierId,
         $invoiceNo,
         $customerName,
         $paymentMethod,
-        $totalAmount,
+        $finalTotal,
         $totalHpp,
-        $paymentMethod === 'cash' ? ($cashGiven ?: $totalAmount) : $totalAmount,
-        $changeDue
+        $effectiveCashGiven,
+        $changeDue,
+        $member !== null ? (int)$member['id'] : null,
+        $appliedVoucherCode,
+        $discountAmount,
+        $pointsEarned
     ]);
     $transactionId = (int)$db->lastInsertId();
 
-    // 5. Simpan Rincian Item Transaksi
+    // 8. Simpan Rincian Item Transaksi
     $stmtInsertItem = $db->prepare('
         INSERT INTO transaction_items (transaction_id, menu_id, quantity, unit_price, unit_hpp, subtotal, subtotal_hpp)
         VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -193,17 +449,17 @@ try {
         ]);
     }
 
-    // 6. Pemotongan Stok Otomatis Berdasarkan BOM (F04) & Catat Mutasi
+    // 9. Pemotongan Stok Otomatis Berdasarkan BOM (F04) & Catat Mutasi
     $stmtUpdateStock = $db->prepare('
-        UPDATE outlet_stocks 
+        UPDATE outlet_stocks
         SET current_stock = current_stock - ?, updated_at = CURRENT_TIMESTAMP
         WHERE outlet_id = ? AND ingredient_id = ?
     ');
 
-    $stmtLogMutation = $db->prepare('
+    $stmtLogMutation = $db->prepare("
         INSERT INTO inventory_mutations (outlet_id, ingredient_id, mutation_type, quantity, reference_id, notes, created_by)
-        VALUES (?, ?, "OUT_SALE", ?, ?, ?, ?)
-    ');
+        VALUES (?, ?, 'OUT_SALE', ?, ?, ?, ?)
+    ");
 
     foreach ($stockDeductionMap as $ingId => $deductedQty) {
         $stmtUpdateStock->execute([$deductedQty, $outletId, $ingId]);
@@ -217,9 +473,69 @@ try {
         ]);
     }
 
+    // 10. Tandai Voucher Member Sebagai 'used'
+    if ($appliedVoucherRow !== null) {
+        $stmtUseVoucher = $db->prepare("
+            UPDATE member_vouchers
+            SET status = 'used', redeemed_at = NOW(), transaction_id = ?
+            WHERE id = ? AND status = 'active'
+        ");
+        $stmtUseVoucher->execute([$transactionId, (int)$appliedVoucherRow['id']]);
+        if ($stmtUseVoucher->rowCount() !== 1) {
+            throw new RuntimeException('Gagal memperbarui status voucher member (kemungkinan sudah dipakai).');
+        }
+    }
+
+    // 11. Tambah Poin Member, Perbarui Tier Otomatis & Catat Ledger
+    $newPointsBalance = null;
+    $newTier = null;
+    if ($member !== null) {
+        $newPointsActive = (int)$member['points_active'] + $pointsEarned;
+        $newPointsCumulative = (int)$member['points_cumulative'] + $pointsEarned;
+
+        if ($newPointsCumulative >= 1500) {
+            $newTier = 'Gold';
+        } elseif ($newPointsCumulative >= 500) {
+            $newTier = 'Silver';
+        } else {
+            $newTier = !empty($member['tier']) ? (string)$member['tier'] : 'Bronze';
+        }
+
+        if ($pointsEarned > 0) {
+            $stmtUpdateMember = $db->prepare('
+                UPDATE members
+                SET points_active = ?, points_cumulative = ?, tier = ?
+                WHERE id = ?
+            ');
+            $stmtUpdateMember->execute([
+                $newPointsActive,
+                $newPointsCumulative,
+                $newTier,
+                (int)$member['id']
+            ]);
+
+            $stmtInsertLedger = $db->prepare("
+                INSERT INTO member_point_ledger (
+                    member_id, outlet_id, transaction_id, type, points, amount, description, expires_at
+                )
+                VALUES (?, ?, ?, 'earn', ?, ?, ?, DATE_ADD(NOW(), INTERVAL 1 YEAR))
+            ");
+            $stmtInsertLedger->execute([
+                (int)$member['id'],
+                $outletId,
+                $transactionId,
+                $pointsEarned,
+                $finalTotal,
+                "Perolehan poin transaksi #{$invoiceNo}"
+            ]);
+        }
+
+        $newPointsBalance = $newPointsActive;
+    }
+
     $db->commit();
 
-    // 7. Ambil Deteksi Stok Kritis Terpicu (F05)
+    // 12. Ambil Deteksi Stok Kritis Terpicu (F05)
     $stmtAlerts = $db->prepare('
         SELECT i.name, i.unit, os.current_stock, i.min_stock_alert
         FROM outlet_stocks os
@@ -229,28 +545,37 @@ try {
     $stmtAlerts->execute([$outletId]);
     $criticalAlerts = $stmtAlerts->fetchAll();
 
-    $durationMs = (int) round((microtime(true) - $startTime) * 1000);
+    $durationMs = (int)round((microtime(true) - $startTime) * 1000);
 
     echo json_encode([
         'message' => 'Transaksi berhasil disimpan dan stok otomatis terpotong!',
         'invoice_no' => $invoiceNo,
         'order_id' => $transactionId,
         'transaction_id' => $transactionId,
-        'total_amount' => $totalAmount,
+        'customer_name' => $customerName,
+        'subtotal_amount' => $subtotalAmount,
+        'discount_amount' => $discountAmount,
+        'total_amount' => $finalTotal,
         'total_hpp' => $totalHpp,
-        'gross_profit' => $totalAmount - $totalHpp,
+        'gross_profit' => $finalTotal - $totalHpp,
+        'cash_given' => $effectiveCashGiven,
         'change_due' => $changeDue,
         'payment_method' => $paymentMethod,
+        'member_id' => $member !== null ? (int)$member['id'] : null,
+        'member_name' => $member !== null ? (string)$member['name'] : null,
+        'member_tier' => $newTier,
+        'voucher_code' => $appliedVoucherCode,
+        'points_earned' => $pointsEarned,
+        'new_points_balance' => $newPointsBalance,
         'items' => $preparedItems,
         'response_duration_ms' => $durationMs,
         'critical_alerts' => $criticalAlerts
     ]);
-
 } catch (Exception $e) {
     if ($db->inTransaction()) {
         $db->rollBack();
     }
+    error_log('[KopiKita POS] Gagal transaksi: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Gagal memproses transaksi: ' . $e->getMessage()]);
 }
-

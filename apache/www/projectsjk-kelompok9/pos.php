@@ -1,32 +1,19 @@
 <?php
 /**
- * Antarmuka Kasir POS Multi-Outlet (F02)
- * KopiKita - PHP Native 8.x & MySQL XAMPP
+ * Antarmuka Kasir POS Multi-Outlet (F02) + Integrasi Member, Poin & Voucher
+ * KopiKita - PHP Native 8.x & MariaDB via PDO
  * Desain Semantik HTML5 & Pure CSS3 (Figma: ui kopikita)
  */
 require_once __DIR__ . '/includes/auth.php';
-init_default_session();
-require_role(['owner', 'manager', 'cashier', 'accountant'], 'index.php');
+require_role(['owner', 'manajer', 'kasir', 'barista'], 'index.php');
 $currentUser = current_user();
+$roleLabel = get_role_label((string)$currentUser['role']);
 
 $db = getDb();
 $stmtCats = $db->query('SELECT * FROM categories ORDER BY id ASC');
 $categories = $stmtCats->fetchAll();
 
-// Ambil jumlah alert stok kritis untuk badge notifikasi
-try {
-    $alertStmt = $db->query('
-        SELECT COUNT(*) as alert_count 
-        FROM outlet_stocks os 
-        JOIN ingredients i ON os.ingredient_id = i.id 
-        WHERE os.current_stock <= i.min_stock_alert
-    ');
-    $alertCount = (int)($alertStmt->fetch()['alert_count'] ?? 0);
-} catch (Exception $e) {
-    $alertCount = 0;
-}
-
-$isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashier'], true);
+$isAllowedCheckout = has_role(['owner', 'manajer', 'kasir']);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -35,69 +22,168 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KopiKita - Kasir POS Multi-Outlet (F02)</title>
   <link rel="stylesheet" href="public/css/style.css">
+  <style>
+    /* Scoped styling untuk panel Member & Voucher di sidebar checkout POS */
+    .member-panel {
+      background: #ffffff;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .member-panel__title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--color-primary-dark);
+    }
+
+    .member-search-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .member-search-row .form-control-native {
+      flex: 1;
+      height: 32px;
+      font-size: 12px;
+    }
+
+    .btn-pos-inline {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-primary);
+      background: var(--color-primary);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background var(--transition-fast);
+    }
+
+    .btn-pos-inline:hover:not(:disabled) {
+      background: var(--color-primary-hover);
+    }
+
+    .btn-pos-inline:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-pos-inline--ghost {
+      background: var(--color-surface);
+      border-color: var(--color-border);
+      color: var(--color-text-secondary);
+    }
+
+    .btn-pos-inline--ghost:hover:not(:disabled) {
+      background: var(--color-surface-hover);
+      color: var(--color-danger);
+      border-color: var(--color-danger-border);
+    }
+
+    .member-info-card {
+      background: var(--color-primary-subtle);
+      border: 1px solid var(--color-border-accent);
+      border-radius: var(--radius-md);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .member-info-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .member-tier-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+      background: var(--color-accent-light);
+      color: var(--color-warning);
+      border: 1px solid var(--color-warning-border);
+      white-space: nowrap;
+    }
+
+    .member-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .member-stat-box {
+      background: #ffffff;
+      border: 1px solid var(--color-border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 5px 7px;
+    }
+
+    .member-stat-box .lbl {
+      color: var(--color-text-tertiary);
+      font-size: 10px;
+    }
+
+    .member-stat-box .val {
+      font-weight: 700;
+      color: var(--color-text-primary);
+    }
+
+    .voucher-subbox {
+      margin-top: 2px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--color-border-accent);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .member-feedback {
+      font-size: 11px;
+      line-height: 1.35;
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+    }
+
+    .member-feedback--error {
+      background: var(--color-danger-bg);
+      color: var(--color-danger);
+      border: 1px solid var(--color-danger-border);
+    }
+
+    .member-feedback--success {
+      background: var(--color-success-bg);
+      color: var(--color-success);
+      border: 1px solid var(--color-success-border);
+    }
+
+    .member-feedback--warning {
+      background: var(--color-warning-bg);
+      color: var(--color-warning);
+      border: 1px solid var(--color-warning-border);
+    }
+  </style>
 </head>
 <body class="app-shell">
 
-  <!-- ====================================================================
-       TOP NAV BAR (Shared Component Anchor - Figma 1280x56)
-       ==================================================================== -->
-  <header class="top-navbar">
-    <div class="top-navbar__left">
-      <div class="brand-title">
-        <span class="brand-badge">☕</span>
-        <span>KopiKita <small>| Multi-Outlet System</small></span>
-      </div>
-
-      <nav class="top-nav-links" aria-label="Navigasi Utama">
-        <?php if (has_role(['owner', 'manager', 'cashier', 'accountant'])): ?>
-          <a href="pos.php" class="top-nav-link active">POS Kasir</a>
-        <?php endif; ?>
-        <?php if (has_role(['owner', 'manager', 'accountant'])): ?>
-          <a href="dashboard.php" class="top-nav-link">Laba-Rugi</a>
-        <?php endif; ?>
-        <?php if (has_role(['owner', 'manager', 'barista', 'accountant'])): ?>
-          <a href="recipes.php" class="top-nav-link">Resep & BOM</a>
-        <?php endif; ?>
-        <?php if (has_role(['owner', 'manager', 'barista', 'warehouse', 'accountant'])): ?>
-          <a href="inventory.php" class="top-nav-link">Inventori</a>
-        <?php endif; ?>
-        <a href="index.php" class="top-nav-link">Portal RBAC</a>
-      </nav>
-    </div>
-
-    <div class="top-navbar__right">
-      <span class="status-pill" title="Koneksi Sistem">
-        <span class="dot dot--online"></span> Online
-      </span>
-
-      <span class="status-pill" title="Nomor Kasir Aktif">
-        Register #01
-      </span>
-
-      <?php if (has_role(['owner', 'manager', 'barista', 'warehouse', 'accountant'])): ?>
-        <a href="inventory.php#alertsTab" class="btn-bell" title="Peringatan Stok Kritis">
-          🔔
-          <span class="badge-count" id="alertBadgeCount"><?= (int) $alertCount ?></span>
-        </a>
-      <?php endif; ?>
-
-      <div class="user-profile-badge" onclick="openModal('userSwitchModal')" title="Klik untuk ganti peran">
-        <div class="user-avatar-circle">
-          <?= htmlspecialchars(strtoupper(substr($currentUser['username'] ?? 'U', 0, 1)), ENT_QUOTES, 'UTF-8') ?>
-        </div>
-        <div style="line-height:1.2;">
-          <div style="font-size:12px; font-weight:700;" id="currentRoleBadge">Role: <?= htmlspecialchars(strtoupper($currentUser['role']), ENT_QUOTES, 'UTF-8') ?></div>
-          <div style="font-size:10px; color:var(--color-accent-sand);" id="currentOutletDisplay"><?= htmlspecialchars($currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?></div>
-        </div>
-      </div>
-
-      <?php if (is_logged_in()): ?>
-        <a href="index.php?logout=1" class="top-nav-link" style="color:var(--color-danger); padding:6px 8px;" title="Keluar">
-          🚪 Keluar
-        </a>
-      <?php endif; ?>
-    </div>
-  </header>
+  <!-- Shared Top Navigation Bar -->
+  <?php include __DIR__ . '/includes/navbar.php'; ?>
 
   <!-- ====================================================================
        3-PANE APPLICATION WORKSPACE (Figma Frame Structure)
@@ -112,37 +198,42 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
         <div class="outlet-switcher-card">
           <div class="label">Cabang Aktif</div>
           <div class="outlet-name">
-            📍 <?= htmlspecialchars($currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?>
+            📍 <?= htmlspecialchars((string)$currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?>
           </div>
-          <span class="role-tag">Hak Akses: <?= htmlspecialchars(strtoupper($currentUser['role']), ENT_QUOTES, 'UTF-8') ?></span>
+          <span class="role-tag">Peran: <?= htmlspecialchars($roleLabel, ENT_QUOTES, 'UTF-8') ?></span>
         </div>
 
         <ul class="rail-menu-list">
-          <li class="rail-menu-item active">
-            <a href="pos.php"><span class="icon">🧾</span> POS & Fast Billing</a>
-          </li>
-          <li class="rail-menu-item">
-            <a href="dashboard.php"><span class="icon">📊</span> Multi-Outlet P&L</a>
-          </li>
-          <li class="rail-menu-item">
-            <a href="recipes.php"><span class="icon">📖</span> Resep & HPP Dinamis</a>
-          </li>
-          <li class="rail-menu-item">
-            <a href="inventory.php"><span class="icon">📦</span> Live Inventori & Stok</a>
-          </li>
-          <li class="rail-menu-item">
-            <a href="index.php"><span class="icon">🛡️</span> RBAC & Info Proyek</a>
-          </li>
+          <?php if (can_access_page('pos.php', $currentUser)): ?>
+            <li class="rail-menu-item active">
+              <a href="pos.php"><span class="icon">🧾</span> POS &amp; Fast Billing</a>
+            </li>
+          <?php endif; ?>
+          <?php if (can_access_page('dashboard.php', $currentUser)): ?>
+            <li class="rail-menu-item">
+              <a href="dashboard.php"><span class="icon">📊</span> Multi-Outlet P&amp;L</a>
+            </li>
+          <?php endif; ?>
+          <?php if (can_access_page('recipes.php', $currentUser)): ?>
+            <li class="rail-menu-item">
+              <a href="recipes.php"><span class="icon">📖</span> Resep &amp; HPP Dinamis</a>
+            </li>
+          <?php endif; ?>
+          <?php if (can_access_page('inventory.php', $currentUser)): ?>
+            <li class="rail-menu-item">
+              <a href="inventory.php"><span class="icon">📦</span> Live Inventori &amp; Stok</a>
+            </li>
+          <?php endif; ?>
         </ul>
       </div>
 
       <div class="rail-footer-card">
-        <div style="font-weight:700; color:var(--color-text-primary); margin-bottom:2px;">Shift Pagi (Aktif)</div>
-        <div>Kasir: <?= htmlspecialchars($currentUser['full_name'], ENT_QUOTES, 'UTF-8') ?></div>
+        <div style="font-weight:700; color:var(--color-text-primary); margin-bottom:2px;">Shift Aktif</div>
+        <div><?= htmlspecialchars((string)$currentUser['full_name'], ENT_QUOTES, 'UTF-8') ?></div>
         <div style="font-size:10px; color:var(--color-text-tertiary); margin-top:4px;">SLA Simpan Transaksi &le; 1,5s</div>
-        <button class="btn-switch-role" onclick="openModal('userSwitchModal')">
-          🔄 Ganti Simulasi Role
-        </button>
+        <a href="index.php?logout=1" class="btn-switch-role" style="display:block; text-align:center; text-decoration:none; margin-top:8px;">
+          🚪 Keluar Akun
+        </a>
       </div>
     </aside>
 
@@ -180,7 +271,7 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
 
       <section class="catalog-grid-wrap">
         <div class="catalog-grid" id="menuGrid">
-          <!-- Diisi secara dinamis oleh public/app.js dari database MySQL -->
+          <!-- Diisi secara dinamis oleh public/app.js dari database MariaDB -->
         </div>
       </section>
     </main>
@@ -197,15 +288,100 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
       </header>
 
       <!-- Cart Items List (Scrollable) -->
-      <section class="cart-items-scroll" id="cartItemsList">
+      <section class="cart-items-scroll" id="cartItemsList" style="min-height:110px;">
         <div class="cart-empty-state">
           <span class="icon">🛒</span>
           <p>Keranjang masih kosong</p>
         </div>
       </section>
 
-      <!-- Financial Calculations & Checkout Form -->
-      <footer class="ledger-checkout-box">
+      <!-- Financial Calculations, Member & Voucher, and Checkout Form -->
+      <footer class="ledger-checkout-box" style="max-height:64vh; overflow-y:auto;">
+        <!-- SECTION: MEMBER & VOUCHER (OPSIONAL) -->
+        <div class="member-panel">
+          <div class="member-panel__title">
+            <span>🎁 Member &amp; Voucher (Opsional)</span>
+            <button type="button" id="btnResetMember" class="btn-clear-cart" style="display:none; font-size:10px;" onclick="resetMember()">
+              &times; Reset
+            </button>
+          </div>
+
+          <div class="member-search-row">
+            <input
+              type="text"
+              id="memberSearchInput"
+              class="form-control-native"
+              placeholder="No. HP / Kode Member (0812... / KK-MBR-...)"
+              aria-label="Nomor HP atau Kode Member"
+              onkeydown="if (event.key === 'Enter') { event.preventDefault(); lookupMember(); }"
+            >
+            <button type="button" id="btnLookupMember" class="btn-pos-inline" onclick="lookupMember()">
+              Cek Member
+            </button>
+          </div>
+
+          <div id="memberLookupFeedback" class="member-feedback" style="display:none;"></div>
+
+          <!-- Kartu Info Member (tampil saat ditemukan) -->
+          <div id="memberInfoCard" class="member-info-card" style="display:none;">
+            <div class="member-info-top">
+              <div>
+                <div style="font-weight:800; color:var(--color-primary-dark);" id="memberNameDisplay">-</div>
+                <div style="font-size:10px; color:var(--color-text-tertiary);" id="memberCodeDisplay">-</div>
+              </div>
+              <span class="member-tier-badge" id="memberTierBadge">Regular</span>
+            </div>
+
+            <div class="member-stats-grid">
+              <div class="member-stat-box">
+                <div class="lbl">Poin Aktif</div>
+                <div class="val" id="memberPointsDisplay">0 poin</div>
+              </div>
+              <div class="member-stat-box">
+                <div class="lbl">Estimasi Poin Baru</div>
+                <div class="val" style="color:var(--color-success);" id="memberEstPointsDisplay">+0 poin</div>
+              </div>
+            </div>
+
+            <div class="voucher-subbox">
+              <label for="memberVoucherSelect" style="font-size:10px; font-weight:700; color:var(--color-text-secondary); text-transform:uppercase;">
+                Voucher Aktif Member
+              </label>
+              <select id="memberVoucherSelect" class="form-control-native" style="height:30px; font-size:11px;" onchange="onVoucherSelectChange()">
+                <option value="">-- Tidak ada voucher dipilih --</option>
+              </select>
+
+              <div class="member-search-row">
+                <input
+                  type="text"
+                  id="voucherCodeInput"
+                  class="form-control-native"
+                  style="height:30px; font-size:11px;"
+                  placeholder="Atau ketik kode voucher..."
+                  aria-label="Kode Voucher Member"
+                  onkeydown="if (event.key === 'Enter') { event.preventDefault(); applySelectedVoucher(); }"
+                >
+                <button type="button" id="btnApplyVoucher" class="btn-pos-inline" style="height:30px; font-size:11px;" onclick="applySelectedVoucher()">
+                  Pakai Voucher
+                </button>
+                <button type="button" id="btnRemoveVoucher" class="btn-pos-inline btn-pos-inline--ghost" style="display:none; height:30px; font-size:11px;" onclick="removeVoucher()">
+                  Batal
+                </button>
+              </div>
+
+              <div id="voucherFeedback" class="member-feedback" style="display:none;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="calc-breakdown-row">
+          <span>Subtotal Belanja</span>
+          <span id="cartSubtotalAmount" style="font-weight:700;">Rp 0</span>
+        </div>
+        <div class="calc-breakdown-row" id="cartDiscountRow" style="display:none;">
+          <span style="color:var(--color-success);">Diskon Voucher (<span id="cartDiscountCode">-</span>)</span>
+          <span id="cartDiscountAmount" style="color:var(--color-success); font-weight:700;">-Rp 0</span>
+        </div>
         <div class="calc-breakdown-row">
           <span>Total HPP (Est. Biaya Bahan)</span>
           <span id="cartTotalHpp" style="color:var(--color-danger); font-weight:700;">Rp 0</span>
@@ -216,7 +392,7 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
         </div>
 
         <div class="calc-breakdown-row total-row">
-          <span class="total-label">Total Tagihan</span>
+          <span class="total-label">Total Bayar</span>
           <span class="total-value" id="cartTotalAmount">Rp 0</span>
         </div>
 
@@ -250,12 +426,12 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
         </div>
 
         <button id="btnCheckout" class="btn-checkout-primary" onclick="processCheckout()" <?= !$isAllowedCheckout ? 'disabled title="Peran Anda tidak diizinkan melakukan transaksi checkout"' : '' ?>>
-          ✅ Simpan Transaksi & Potong Stok
+          ✅ Simpan Transaksi &amp; Potong Stok
         </button>
 
         <?php if (!$isAllowedCheckout): ?>
           <div style="font-size:11px; color:var(--color-warning); text-align:center;">
-            ⚠️ Peran <strong><?= htmlspecialchars(strtoupper($currentUser['role']), ENT_QUOTES, 'UTF-8') ?></strong> bersifat Read-Only untuk POS.
+            ⚠️ Peran <strong><?= htmlspecialchars($roleLabel, ENT_QUOTES, 'UTF-8') ?></strong> bersifat Read-Only untuk checkout POS.
           </div>
         <?php endif; ?>
       </footer>
@@ -276,25 +452,40 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
       <div class="native-modal-body">
         <div id="receiptPrintArea" class="receipt-box">
           <div style="text-align:center; font-weight:700; font-size:14px;">KOPIKITA COFFEE</div>
-          <div style="text-align:center; font-size:11px;" id="receiptOutletName"><?= htmlspecialchars($currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?></div>
+          <div style="text-align:center; font-size:11px;" id="receiptOutletName"><?= htmlspecialchars((string)$currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?></div>
           <hr class="receipt-divider">
           <div>Inv : <span id="receiptInvoiceNo">KPK-01-000000</span></div>
           <div>Tgl : <span id="receiptDate"><?= date('d/m/Y H:i') ?></span></div>
-          <div>Kas : <span id="receiptCashier"><?= htmlspecialchars($currentUser['full_name'], ENT_QUOTES, 'UTF-8') ?></span></div>
+          <div>Kas : <span id="receiptCashier"><?= htmlspecialchars((string)$currentUser['full_name'], ENT_QUOTES, 'UTF-8') ?></span></div>
           <div>Plg : <span id="receiptCustomer">Pelanggan</span></div>
+          <div id="receiptMemberRow" style="display:none;">Mbr : <strong id="receiptMemberName">-</strong></div>
           <hr class="receipt-divider">
           <table style="width:100%; border-collapse:collapse; margin-bottom:8px;" id="receiptItemsTable">
             <!-- Dynamic via app.js -->
           </table>
           <hr class="receipt-divider">
+          <div id="receiptSubtotalRow" style="display:none; justify-content:space-between;">
+            <span>Subtotal :</span> <span id="receiptSubtotalAmount">Rp 0</span>
+          </div>
+          <div id="receiptDiscountRow" style="display:none; justify-content:space-between; color:#047857;">
+            <span>Diskon (<span id="receiptVoucherCode">-</span>) :</span> <span id="receiptDiscountAmount">-Rp 0</span>
+          </div>
           <div style="display:flex; justify-content:space-between;">
-            <span>Total :</span> <strong id="receiptTotalAmount">Rp 0</strong>
+            <span>Total Bayar :</span> <strong id="receiptTotalAmount">Rp 0</strong>
           </div>
           <div style="display:flex; justify-content:space-between;">
             <span>Bayar (<span id="receiptPaymentMethod">Cash</span>) :</span> <span id="receiptCashGiven">Rp 0</span>
           </div>
           <div style="display:flex; justify-content:space-between;">
             <span>Kembali :</span> <span id="receiptChangeDue">Rp 0</span>
+          </div>
+          <div id="receiptPointsSection" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed #999; font-size:11px;">
+            <div style="display:flex; justify-content:space-between;">
+              <span>Poin Didapat :</span> <strong id="receiptPointsEarned" style="color:#047857;">+0 poin</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span>Saldo Poin Baru :</span> <strong id="receiptNewPointsBalance">0 poin</strong>
+            </div>
           </div>
           <hr class="receipt-divider">
           <div style="display:flex; justify-content:space-between; color:#666; font-size:10px;">
@@ -318,73 +509,8 @@ $isAllowedCheckout = in_array($currentUser['role'], ['owner', 'manager', 'cashie
     </div>
   </div>
 
-  <!-- ====================================================================
-       MODAL: GANTI ROLE PENGGUNA (RBAC SIMULATOR)
-       ==================================================================== -->
-  <div class="native-modal" id="userSwitchModal">
-    <div class="native-modal-backdrop" onclick="closeModal('userSwitchModal')"></div>
-    <div class="native-modal-dialog">
-      <header class="native-modal-header">
-        <h3>👥 Pilih Simulasi Pengguna & Hak Akses (RBAC)</h3>
-        <button class="btn-close-modal" onclick="closeModal('userSwitchModal')">&times;</button>
-      </header>
-      <div class="native-modal-body">
-        <p style="font-size:12px; color:var(--color-text-tertiary); margin-bottom:12px;">
-          Sesuai Dokumen PRD Bagian 3: Hak akses dibatasi berdasarkan peran dan Outlet ID penugasan.
-        </p>
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <a href="index.php?switch_role=owner" class="outlet-switcher-card" style="display:block; margin-bottom:0; text-decoration:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="color:var(--color-primary-dark);">1. Owner / Pemilik Usaha (Hafidz)</strong>
-              <span class="role-tag">Full Agregat</span>
-            </div>
-            <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:4px;">Akses penuh seluruh cabang, dashboard omzet, HPP, margin laba bersih.</div>
-          </a>
-          <a href="index.php?switch_role=manager" class="outlet-switcher-card" style="display:block; margin-bottom:0; text-decoration:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="color:var(--color-success);">2. Manajer Outlet (Hanif)</strong>
-              <span class="role-tag" style="background:var(--color-success-bg); color:var(--color-success);">Cabang 1</span>
-            </div>
-            <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:4px;">Mengelola BOM resep, inventori cabang Kaliurang, restok dan staf.</div>
-          </a>
-          <a href="index.php?switch_role=cashier" class="outlet-switcher-card" style="display:block; margin-bottom:0; text-decoration:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="color:var(--color-accent);">3. Kasir (Dzaky)</strong>
-              <span class="role-tag" style="background:var(--color-accent-light); color:var(--color-accent);">POS Kasir</span>
-            </div>
-            <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:4px;">Memasukkan pesanan kasir, pembayaran tunai/QRIS, cetak nota thermal.</div>
-          </a>
-          <a href="index.php?switch_role=barista" class="outlet-switcher-card" style="display:block; margin-bottom:0; text-decoration:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="color:var(--color-info);">4. Barista (Rafie)</strong>
-              <span class="role-tag" style="background:var(--color-info-bg); color:var(--color-info);">Antrean & Resep</span>
-            </div>
-            <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:4px;">Melihat antrean pesanan dan panduan gramasi takaran resep BOM.</div>
-          </a>
-          <a href="index.php?switch_role=warehouse" class="outlet-switcher-card" style="display:block; margin-bottom:0; text-decoration:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="color:var(--color-text-primary);">5. Staf Gudang (Imad)</strong>
-              <span class="role-tag">Inventori</span>
-            </div>
-            <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:4px;">Mencatat mutasi barang masuk, opname stok, dan alert stok kritis.</div>
-          </a>
-          <a href="index.php?switch_role=accountant" class="outlet-switcher-card" style="display:block; margin-bottom:0; text-decoration:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="color:var(--color-danger);">6. Akuntan / Auditor (Siti)</strong>
-              <span class="role-tag" style="background:var(--color-danger-bg); color:var(--color-danger);">Read-Only</span>
-            </div>
-            <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:4px;">Audit omzet, HPP, margin laba tanpa izin mengubah data transaksi.</div>
-          </a>
-        </div>
-      </div>
-      <footer class="native-modal-footer">
-        <button type="button" class="filter-pill" onclick="closeModal('userSwitchModal')">Tutup</button>
-      </footer>
-    </div>
-  </div>
-
   <script>
-    // State pengguna dari PHP
+    // State pengguna dari sesi PHP terautentikasi
     const currentPhpUser = <?= json_encode($currentUser) ?>;
 
     // Helper Filter Kategori
