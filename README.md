@@ -71,13 +71,22 @@ Password default seluruh akun seed pada `database/schema_mysql.sql`: **`password
 | No | Stakeholder / Peran | Username | Password Default | Nama Lengkap | Outlet | Redirect Utama | Hak Akses Halaman |
 |---|---|---|---|---|---|---|---|
 | 1 | **Owner** (`owner`) | `owner` | `password123` | Hafidz Taufiqurrahman (Owner) | Semua Outlet (Konsolidasi) | `dashboard.php` | Dashboard, POS, Resep/HPP, Inventori |
-| 2 | **Manajer Outlet** (`manajer` / `manager`) | `manager1` | `password123` | Hanif Hanan (Manager KopiKita 01) | KopiKita Kaliurang (Pusat) | `dashboard.php` | Dashboard, POS, Resep/HPP, Inventori |
-| 3 | **Kasir** (`kasir` / `cashier`) | `kasir1` | `password123` | Dzaky Kasir (Outlet Kaliurang) | KopiKita Kaliurang (Pusat) | `pos.php` | POS Kasir (`pos.php`) |
-| 4 | **Barista** (`barista`) | `barista1` | `password123` | Rafie Barista (Outlet Kaliurang) | KopiKita Kaliurang (Pusat) | `pos.php` | POS (read-only checkout) & Resep BOM (`recipes.php`) |
-| 5 | **Staf Gudang** (`staff_gudang` / `warehouse`) | `gudang1` | `password123` | Imad Gudang (Staf Inventori) | KopiKita Kaliurang (Pusat) | `inventory.php` | Inventori & Stok Kritis (`inventory.php`) |
-| 6 | **Akuntan** (`akuntan` / `accountant`) | `auditor` | `password123` | Siti Akuntan & Auditor | Semua Outlet (Konsolidasi) | `dashboard.php` | Dashboard Penjualan & Laba-Rugi (`dashboard.php` read-only) |
+| 2 | **Manajer Outlet** (`manajer` / `manager`) | `manajer` | `password123` | Hanif Hanan (Manajer KopiKita 01) | KopiKita Kaliurang (Pusat) | `dashboard.php` | Dashboard, POS, Resep/HPP, Inventori |
+| 3 | **Kasir** (`kasir` / `cashier`) | `kasir` | `password123` | Dzaky Kasir (Outlet Kaliurang) | KopiKita Kaliurang (Pusat) | `pos.php` | POS Kasir (`pos.php`) |
+| 4 | **Barista** (`barista`) | `barista` | `password123` | Rafie Barista (Outlet Kaliurang) | KopiKita Kaliurang (Pusat) | `pos.php` | POS (read-only checkout) & Resep BOM (`recipes.php`) |
+| 5 | **Staf Gudang** (`staff_gudang` / `warehouse`) | `staff_gudang` | `password123` | Imad Gudang (Staff Gudang) | KopiKita Kaliurang (Pusat) | `inventory.php` | Inventori & Stok Kritis (`inventory.php`) |
+| 6 | **Akuntan** (`akuntan` / `accountant`) | `akuntan` | `password123` | Siti Akuntan & Auditor | Semua Outlet (Konsolidasi) | `dashboard.php` | Dashboard Penjualan & Laba-Rugi (`dashboard.php` read-only) |
 
-> **Portal Member (terpisah dari login staf):** `member/login.php`
+### Akun Seed Member (Portal Member)
+
+Portal Member (terpisah dari login staf): `member/login.php`
+
+| Kode Member | Nama | Nomor HP | PIN Default | Tier Awal | Poin Awal |
+|---|---|---|---|---|---|
+| `KK-MBR-0001` | Raka Pratama | `081234567890` | `123456` | Gold | 250 |
+| `KK-MBR-0002` | Siti Aisyah | `081298765432` | `123456` | Bronze | 60 |
+
+> **Catatan Pengujian Lokal:** Pengujian integrasi **POS Kasir** dan **Portal Member** harus dijalankan di instance Docker MariaDB yang **sama** (satu `localhost:8080` yang sama). Member yang didaftarkan di laptop/container lain tidak otomatis tersinkron ke database lokal kamu.
 
 ## Cara Menjalankan di Docker
 

@@ -378,8 +378,8 @@ INSERT INTO `transaction_items` (`transaction_id`, `menu_id`, `quantity`, `unit_
 -- 10. Seed Data Members (PIN demo: 123456)
 -- Catatan: Verifikasi / regenerasi hash PIN di Docker bila diperlukan via php -r "echo password_hash('123456', PASSWORD_BCRYPT);"
 INSERT INTO `members` (`id`, `member_code`, `name`, `phone`, `pin_hash`, `tier`, `points_active`, `points_cumulative`) VALUES
-(1, 'KK-MBR-0001', 'Raka Pratama', '081234567890', '$2y$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa', 'Gold', 250, 250),
-(2, 'KK-MBR-0002', 'Siti Aisyah', '081298765432', '$2y$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa', 'Bronze', 60, 60);
+(1, 'KK-MBR-0001', 'Raka Pratama', '081234567890', '$2y$12$N5hGVHjsOJlW.EGcPJ4iFOWtj/Y7kWaUZCn1lMFt/zM1PzkWBo0xe', 'Gold', 250, 250),
+(2, 'KK-MBR-0002', 'Siti Aisyah', '081298765432', '$2y$12$N5hGVHjsOJlW.EGcPJ4iFOWtj/Y7kWaUZCn1lMFt/zM1PzkWBo0xe', 'Bronze', 60, 60);
 
 -- 11. Seed Data Katalog Voucher
 INSERT INTO `voucher_catalog` (`id`, `code`, `category`, `title`, `description`, `discount_type`, `discount_value`, `min_purchase`, `cost_points`, `min_tier`, `valid_days`, `is_active`) VALUES

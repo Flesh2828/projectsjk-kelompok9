@@ -266,25 +266,27 @@ function login_user(string $username, string $password): bool|array {
 }
 
 /**
- * Logout user secara bersih (hapus data sesi & cookie sesi).
+ * Logout user staf secara bersih tanpa menghapus sesi Portal Member di tab lain.
  */
 function logout_user(): void {
-    $_SESSION = [];
+    unset($_SESSION['user']);
 
-    if (ini_get('session.use_cookies')) {
-        $params = session_get_cookie_params();
-        setcookie(
-            session_name(),
-            '',
-            time() - 42000,
-            $params['path'],
-            $params['domain'],
-            (bool)$params['secure'],
-            (bool)$params['httponly']
-        );
-    }
+    if (empty($_SESSION)) {
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(
+                session_name(),
+                '',
+                time() - 42000,
+                $params['path'],
+                $params['domain'],
+                (bool)$params['secure'],
+                (bool)$params['httponly']
+            );
+        }
 
-    if (session_status() === PHP_SESSION_ACTIVE) {
-        session_destroy();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
     }
 }

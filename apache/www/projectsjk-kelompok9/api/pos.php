@@ -493,15 +493,15 @@ try {
         $newPointsActive = (int)$member['points_active'] + $pointsEarned;
         $newPointsCumulative = (int)$member['points_cumulative'] + $pointsEarned;
 
-        if ($newPointsCumulative >= 1500) {
+        if ($newPointsCumulative >= 100) {
             $newTier = 'Gold';
-        } elseif ($newPointsCumulative >= 500) {
+        } elseif ($newPointsCumulative >= 50) {
             $newTier = 'Silver';
         } else {
-            $newTier = !empty($member['tier']) ? (string)$member['tier'] : 'Bronze';
+            $newTier = 'Bronze';
         }
 
-        if ($pointsEarned > 0) {
+        if ($pointsEarned > 0 || $newTier !== (string)$member['tier']) {
             $stmtUpdateMember = $db->prepare('
                 UPDATE members
                 SET points_active = ?, points_cumulative = ?, tier = ?

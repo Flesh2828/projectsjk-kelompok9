@@ -722,6 +722,17 @@ async function processCheckout() {
     return;
   }
 
+  // Guard: jika kasir sudah mengetik nomor HP / kode member tetapi belum menekan "Cek Member"
+  const memberSearchEl = document.getElementById('memberSearchInput');
+  const pendingMemberQuery = memberSearchEl ? memberSearchEl.value.trim() : '';
+  if (!selectedMember && pendingMemberQuery !== '') {
+    await lookupMember();
+    if (!selectedMember) {
+      alert(`Member "${pendingMemberQuery}" tidak ditemukan. Perbaiki nomor HP/kode member atau kosongkan kolom member untuk lanjut sebagai Walk-in.`);
+      return;
+    }
+  }
+
   const totals = getCartTotals();
   if (appliedVoucher && totals.voucherWarning) {
     alert(`Voucher ${appliedVoucher.voucher_code} belum bisa digunakan:\n${totals.voucherWarning}\n\nTambahkan item atau klik "Batal" pada voucher.`);
