@@ -52,32 +52,70 @@ File `.env` berisi rahasia dan **tidak boleh di-commit** (sudah ada di `.gitigno
 
 ### URL Localhost
 
-Semua diawali `http://localhost/projectsjk-kelompok9/`.
+Jika dijalankan lewat **Docker**: `http://localhost:8080/projectsjk-kelompok9/`
+Jika dijalankan lewat **XAMPP**: `http://localhost/projectsjk-kelompok9/`
 
 | Halaman | Path |
 |---|---|
-| Portal login & RBAC | `index.php` |
+| Portal login staf (6 stakeholder) | `index.php` |
 | Kasir POS | `pos.php` |
 | Dashboard laba-rugi | `dashboard.php` |
 | Resep & HPP | `recipes.php` |
 | Inventori & stok kritis | `inventory.php` |
 | Login member | `member/login.php` |
 
-Akun demo: `owner`, `manager1`, `kasir1`, `barista1`, `gudang1`, `auditor` (password `password123`).
+### Akun Login Pekerja (6 Stakeholder RBAC)
 
-## Infrastruktur Docker
+Password default seluruh akun seed pada `database/schema_mysql.sql`: **`password123`** (disimpan sebagai hash bcrypt di database dan diverifikasi via `password_verify()`).
+
+| No | Stakeholder / Peran | Username | Password Default | Nama Lengkap | Outlet | Redirect Utama | Hak Akses Halaman |
+|---|---|---|---|---|---|---|---|
+| 1 | **Owner** (`owner`) | `owner` | `password123` | Hafidz Taufiqurrahman (Owner) | Semua Outlet (Konsolidasi) | `dashboard.php` | Dashboard, POS, Resep/HPP, Inventori |
+| 2 | **Manajer Outlet** (`manajer` / `manager`) | `manager1` | `password123` | Hanif Hanan (Manager KopiKita 01) | KopiKita Kaliurang (Pusat) | `dashboard.php` | Dashboard, POS, Resep/HPP, Inventori |
+| 3 | **Kasir** (`kasir` / `cashier`) | `kasir1` | `password123` | Dzaky Kasir (Outlet Kaliurang) | KopiKita Kaliurang (Pusat) | `pos.php` | POS Kasir (`pos.php`) |
+| 4 | **Barista** (`barista`) | `barista1` | `password123` | Rafie Barista (Outlet Kaliurang) | KopiKita Kaliurang (Pusat) | `pos.php` | POS (read-only checkout) & Resep BOM (`recipes.php`) |
+| 5 | **Staf Gudang** (`staff_gudang` / `warehouse`) | `gudang1` | `password123` | Imad Gudang (Staf Inventori) | KopiKita Kaliurang (Pusat) | `inventory.php` | Inventori & Stok Kritis (`inventory.php`) |
+| 6 | **Akuntan** (`akuntan` / `accountant`) | `auditor` | `password123` | Siti Akuntan & Auditor | Semua Outlet (Konsolidasi) | `dashboard.php` | Dashboard Penjualan & Laba-Rugi (`dashboard.php` read-only) |
+
+> **Portal Member (terpisah dari login staf):** `member/login.php`
+
+## Cara Menjalankan di Docker
+
+Pastikan Docker Desktop sudah menyala dan file `apache/.env` serta `mariadb/.env` sudah terisi.
 
 ```powershell
+# 1. Buat network (cukup sekali pertama kali)
 docker network create kelompok9
+
+# 2. Jalankan MariaDB, Apache+PHP, dan Nagios
 docker compose -f mariadb/docker-compose.db.yml up -d
 docker compose -f apache/docker-compose.web.yml up -d --build
 docker compose -f nagios/docker-compose.nagios.yml up -d
+
+# 3. Cek status container
+docker ps
 ```
 
-- Tes koneksi web ke database: `http://localhost:8080/cek-db.php`
-- Nagios: `http://localhost:8000`
+Jika database `kopikita` belum diimpor ke container `dbserver`, impor sekali dari `database/schema_mysql.sql`:
 
-> Docker saat ini dipakai untuk uji infrastruktur. Aplikasi KopiKita belum membaca variabel `DB_*` dari Docker, jadi jalankan aplikasinya lewat XAMPP.
+```powershell
+# Ganti <root_password> sesuai MYSQL_ROOT_PASSWORD di mariadb/.env
+Get-Content apache/www/projectsjk-kelompok9/database/schema_mysql.sql | docker exec -i dbserver mariadb -u root -p<root_password>
+```
+
+Akses di browser:
+
+- Aplikasi KopiKita: `http://localhost:8080/projectsjk-kelompok9/`
+- Tes koneksi web ke database: `http://localhost:8080/cek-db.php`
+- Nagios Core: `http://localhost:8000`
+
+Untuk menghentikan container:
+
+```powershell
+docker compose -f nagios/docker-compose.nagios.yml down
+docker compose -f apache/docker-compose.web.yml down
+docker compose -f mariadb/docker-compose.db.yml down
+```
 
 ## Dokumentasi API
 
