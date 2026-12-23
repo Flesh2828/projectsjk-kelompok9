@@ -18,3 +18,4 @@ Thumbs.db
 storage/garage.toml
 *.sql
 *.sql.gz
+backup.ps1
