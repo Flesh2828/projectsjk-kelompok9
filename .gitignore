@@ -14,3 +14,7 @@ Thumbs.db
 .DS_Store
 .vscode/
 
+# P22: rahasia Garage dan file backup
+storage/garage.toml
+*.sql
+*.sql.gz
