@@ -5,15 +5,52 @@
  * Desain Semantik HTML5 & Pure CSS3 (Figma: ui kopikita)
  */
 require_once __DIR__ . '/includes/auth.php';
-require_role(['owner', 'manajer', 'kasir', 'barista'], 'index.php');
+require_login('index.php');
 $currentUser = current_user();
-$roleLabel = get_role_label((string)$currentUser['role']);
+
+// Pembatasan ketat POS hanya untuk Kasir dan Barista
+if (!has_role(['kasir', 'barista'])) {
+    $roleLabelDenied = get_role_label((string)($currentUser['role'] ?? ''));
+    $_SESSION['flash_error'] = "Akses ditolak: Halaman POS hanya dapat diakses oleh Kasir atau Barista (Peran Anda: {$roleLabelDenied}).";
+    if (has_role('staff_gudang')) {
+        header('Location: inventory.php');
+    } elseif (has_role(['owner', 'manajer', 'akuntan'])) {
+        header('Location: dashboard.php');
+    } else {
+        header('Location: index.php');
+    }
+    exit;
+}
+
+$outletId = isset($currentUser['outlet_id']) ? (int)$currentUser['outlet_id'] : 0;
+if ($outletId <= 0) {
+    $_SESSION['flash_error'] = 'Akun Anda belum terhubung ke cabang manapun (outlet_id kosong). Hubungi administrator.';
+    header('Location: index.php');
+    exit;
+}
 
 $db = getDb();
+$stmtOutlet = $db->prepare('SELECT id, code, name, address FROM outlets WHERE id = ? LIMIT 1');
+$stmtOutlet->execute([$outletId]);
+$activeOutlet = $stmtOutlet->fetch();
+if (!$activeOutlet) {
+    $_SESSION['flash_error'] = 'Cabang aktif pengguna tidak ditemukan di database.';
+    header('Location: index.php');
+    exit;
+}
+
+$activeOutletName = (string)$activeOutlet['name'];
+$activeOutletCode = (string)$activeOutlet['code'];
+$currentUser['outlet_id'] = (int)$activeOutlet['id'];
+$currentUser['outlet_name'] = $activeOutletName;
+$currentUser['outlet_code'] = $activeOutletCode;
+
+$roleLabel = get_role_label((string)$currentUser['role']);
+
 $stmtCats = $db->query('SELECT * FROM categories ORDER BY id ASC');
 $categories = $stmtCats->fetchAll();
 
-$isAllowedCheckout = has_role(['owner', 'manajer', 'kasir']);
+$isAllowedCheckout = has_role(['kasir', 'barista']);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -22,6 +59,7 @@ $isAllowedCheckout = has_role(['owner', 'manajer', 'kasir']);
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KopiKita - Kasir POS Multi-Outlet (F02)</title>
   <link rel="stylesheet" href="public/css/style.css">
+  <link rel="stylesheet" href="public/css/qris-history.css">
   <style>
     /* Scoped styling untuk panel Member & Voucher di sidebar checkout POS */
     .member-panel {
@@ -209,6 +247,9 @@ $isAllowedCheckout = has_role(['owner', 'manajer', 'kasir']);
               <a href="pos.php"><span class="icon">🧾</span> POS &amp; Fast Billing</a>
             </li>
           <?php endif; ?>
+          <li class="rail-menu-item">
+            <a href="transactions.php"><span class="icon">📜</span> Riwayat Transaksi</a>
+          </li>
           <?php if (can_access_page('dashboard.php', $currentUser)): ?>
             <li class="rail-menu-item">
               <a href="dashboard.php"><span class="icon">📊</span> Multi-Outlet P&amp;L</a>
@@ -242,17 +283,36 @@ $isAllowedCheckout = has_role(['owner', 'manajer', 'kasir']);
          ------------------------------------------------------------------ -->
     <main class="work-canvas">
       <section class="canvas-header-strip">
-        <div class="canvas-header-strip__top">
+        <div class="canvas-header-strip__top" style="flex-wrap:wrap;">
           <div class="canvas-title-box">
-            <h1>☕ Katalog Menu KopiKita</h1>
+            <div class="pos-title-row">
+              <h1>☕ Katalog Menu KopiKita</h1>
+              <span class="pos-branch-badge" title="Cabang aktif dari sesi pengguna">
+                📍 <?= htmlspecialchars($activeOutletName, ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars($activeOutletCode, ENT_QUOTES, 'UTF-8') ?>)
+              </span>
+            </div>
             <p>Pilih menu kopi atau camilan untuk ditambahkan ke keranjang kasir</p>
           </div>
 
-          <div class="search-input-wrap">
-            <span class="search-icon">🔍</span>
-            <input type="text" id="searchMenuInput" placeholder="Cari nama menu / SKU..." onkeyup="filterMenu()">
+          <div class="pos-header-actions">
+            <form id="menuSearchForm" class="pos-search-form" role="search" aria-label="Cari katalog menu">
+              <div class="search-input-wrap">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchMenuInput" placeholder="Cari nama menu / SKU..." autocomplete="off">
+                <button type="button" id="btnClearMenuSearch" class="pos-search-clear" title="Hapus pencarian" style="display:none;" aria-label="Hapus pencarian">&times;</button>
+              </div>
+              <button type="submit" id="btnSearchMenu" class="btn-kk-search">
+                🔍 Search
+              </button>
+            </form>
+
+            <button type="button" id="btnOpenPosHistory" class="btn-kk-secondary" title="Cari nomor invoice atau cetak ulang struk cabang">
+              📜 Cari Invoice / Riwayat
+            </button>
           </div>
         </div>
+
+        <div id="menuSearchMeta" class="menu-search-meta" style="display:none;"></div>
 
         <!-- Hidden input for app.js filter synchronization -->
         <input type="hidden" id="categoryFilter" value="all">
@@ -476,6 +536,12 @@ $isAllowedCheckout = has_role(['owner', 'manajer', 'kasir']);
           <div style="display:flex; justify-content:space-between;">
             <span>Bayar (<span id="receiptPaymentMethod">Cash</span>) :</span> <span id="receiptCashGiven">Rp 0</span>
           </div>
+          <div id="receiptQrisRefRow" style="display:none; justify-content:space-between;">
+            <span>Ref QRIS :</span> <code id="receiptQrisRef" style="font-size:10px;">-</code>
+          </div>
+          <div id="receiptPaymentStatusRow" style="display:flex; justify-content:space-between;">
+            <span>Status :</span> <strong id="receiptPaymentStatus" style="color:#047857;">LUNAS (PAID)</strong>
+          </div>
           <div style="display:flex; justify-content:space-between;">
             <span>Kembali :</span> <span id="receiptChangeDue">Rp 0</span>
           </div>
@@ -508,6 +574,192 @@ $isAllowedCheckout = has_role(['owner', 'manajer', 'kasir']);
       </footer>
     </div>
   </div>
+
+  <!-- ====================================================================
+       NATIVE DIALOG: PAYMENT GATEWAY QRIS SANDBOX
+       ==================================================================== -->
+  <dialog id="qrisGatewayDialog" class="kk-dialog kk-dialog--qris" closedby="none" aria-labelledby="qrisGatewayTitle">
+    <header class="kk-dialog__header qris-header">
+      <div class="qris-header__brand">
+        <div class="qris-logo-box" aria-hidden="true">
+          QRIS
+          <span>SANDBOX</span>
+        </div>
+        <div>
+          <h2 id="qrisGatewayTitle" class="kk-dialog__title">Payment Gateway KopiKita QRIS</h2>
+          <div class="qris-header__sub">
+            KOPIKITA COFFEE &bull; <span id="qrisOutletName"><?= htmlspecialchars($activeOutletName, ENT_QUOTES, 'UTF-8') ?></span>
+          </div>
+        </div>
+      </div>
+      <span id="qrisStatusBadge" class="tx-badge tx-badge--pending">⏳ Menunggu Pembayaran...</span>
+    </header>
+
+    <div class="kk-dialog__body">
+      <div id="qrisSuccessBanner" class="qris-success-banner" style="display:none; margin-bottom:14px;">
+        ✅ Pembayaran QRIS Berhasil! Menyiapkan struk...
+      </div>
+      <div id="qrisErrorBanner" class="qris-error-banner" style="display:none; margin-bottom:14px;"></div>
+
+      <div class="qris-gateway-grid">
+        <div class="qris-qr-panel">
+          <div class="qris-mode-toggle" role="group" aria-label="Pilih mode isi QR Code">
+            <button type="button" class="qris-mode-btn active" id="btnQrModeEmvco">QRIS EMVCo</button>
+            <button type="button" class="qris-mode-btn" id="btnQrModeLink">Link Bayar HP</button>
+          </div>
+
+          <div class="qris-qr-frame" id="qrisQrContainer" aria-label="Gambar QR Code QRIS Sandbox">
+            <span style="font-size:12px; color:var(--color-text-muted);">Membuat QR Code...</span>
+          </div>
+
+          <div style="font-size:11px; text-align:center; color:var(--color-text-secondary);" id="qrisModeHint">
+            QR dinamis standar EMVCo (Simulasi) — ter-render lokal &amp; siap di-scan
+          </div>
+
+          <details class="qris-payload-details">
+            <summary>Lihat Payload EMVCo / Salin</summary>
+            <div class="qris-payload-code" id="qrisPayloadText">-</div>
+            <button type="button" class="btn-kk-secondary" id="btnCopyQrisPayload" style="width:100%; height:28px; font-size:11px; justify-content:center; margin-top:6px;">
+              📋 Salin Payload
+            </button>
+          </details>
+        </div>
+
+        <div class="qris-info-panel">
+          <div class="qris-amount-box">
+            <div class="qris-amount-box__lbl">Total Tagihan Pembayaran</div>
+            <div class="qris-amount-box__val" id="qrisAmountDisplay">Rp 0</div>
+            <div id="qrisDiscountNote" style="display:none; font-size:12px; color:var(--color-success); font-weight:700; margin-top:4px;"></div>
+          </div>
+
+          <div class="qris-meta-table">
+            <div class="qris-meta-row">
+              <span>Merchant</span>
+              <strong>KOPIKITA COFFEE</strong>
+            </div>
+            <div class="qris-meta-row">
+              <span>Cabang</span>
+              <strong id="qrisMetaOutlet"><?= htmlspecialchars($activeOutletName, ENT_QUOTES, 'UTF-8') ?></strong>
+            </div>
+            <div class="qris-meta-row">
+              <span>No. Invoice</span>
+              <strong><code id="qrisInvoiceNo">-</code></strong>
+            </div>
+            <div class="qris-meta-row">
+              <span>Ref QRIS</span>
+              <strong><code id="qrisRefCode">-</code></strong>
+            </div>
+            <div class="qris-meta-row">
+              <span>Pelanggan</span>
+              <strong id="qrisCustomerName">-</strong>
+            </div>
+          </div>
+
+          <div class="qris-countdown-wrap">
+            <div class="qris-countdown-top">
+              <span>⏱️ Batas Waktu Pembayaran</span>
+              <strong id="qrisCountdown">05:00</strong>
+            </div>
+            <div class="qris-countdown-track">
+              <div class="qris-countdown-bar" id="qrisCountdownBar"></div>
+            </div>
+          </div>
+
+          <div class="qris-polling-hint" id="qrisPollingHint">
+            <span class="qris-pulse-dot" aria-hidden="true"></span>
+            <span>Memantau status pembayaran otomatis setiap 2 detik...</span>
+          </div>
+
+          <div class="qris-actions-stack" id="qrisActionButtons">
+            <button type="button" id="btnQrisConfirm" class="btn-qris-confirm">
+              ✅ Simulasi Pelanggan Scan &amp; Bayar Berhasil (Webhook Sandbox)
+            </button>
+            <div class="qris-actions-row">
+              <a id="btnQrisOpenTab" href="#" target="_blank" rel="noopener noreferrer" class="btn-qris-tab">
+                🔗 Buka Gateway di Tab Baru
+              </a>
+              <button type="button" id="btnQrisCancel" class="btn-qris-cancel">
+                ❌ Batalkan Pembayaran
+              </button>
+            </div>
+          </div>
+
+          <div id="qrisClosedActions" style="display:none;">
+            <button type="button" id="btnQrisCloseDone" class="btn-kk-secondary" style="width:100%; justify-content:center;">
+              Tutup Panel Gateway
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ====================================================================
+       NATIVE DIALOG: CARI INVOICE & RIWAYAT TRANSAKSI CABANG (POS)
+       ==================================================================== -->
+  <dialog id="posHistoryDialog" class="kk-dialog kk-dialog--wide" closedby="any" aria-labelledby="posHistoryTitle">
+    <header class="kk-dialog__header">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <h2 id="posHistoryTitle" class="kk-dialog__title">📜 Cari &amp; Riwayat Transaksi Cabang</h2>
+        <span class="pos-branch-badge">📍 <?= htmlspecialchars($activeOutletName, ENT_QUOTES, 'UTF-8') ?></span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <a href="transactions.php" class="btn-kk-secondary" style="height:32px; font-size:11px;">
+          Buka Riwayat Lengkap ↗
+        </a>
+        <button type="button" class="btn-close-modal" id="btnClosePosHistory" aria-label="Tutup dialog">&times;</button>
+      </div>
+    </header>
+
+    <form id="posHistorySearchForm" class="history-filter-form" role="search" aria-label="Cari invoice cabang">
+      <div class="history-search-bar">
+        <input
+          type="text"
+          id="posHistorySearchInput"
+          class="form-control-native"
+          placeholder="Cari No. Invoice, Nama Pelanggan, HP Member, atau Ref QRIS..."
+          autofocus
+        >
+        <select id="posHistoryMethodFilter" class="form-control-native" style="width:auto; min-width:150px; height:38px;">
+          <option value="all">Semua Metode</option>
+          <option value="cash">Cash (Tunai)</option>
+          <option value="qris_sandbox">QRIS Sandbox</option>
+        </select>
+        <button type="submit" id="btnPosHistorySearch" class="btn-kk-search" style="height:38px;">
+          🔍 Search Invoice
+        </button>
+        <button type="button" id="btnPosHistoryReset" class="btn-kk-secondary" style="height:38px;">
+          Reset
+        </button>
+        <button type="button" id="btnPosHistoryShowAll" class="filter-pill" style="height:38px;">
+          Tampilkan Semua
+        </button>
+      </div>
+      <div id="posHistoryMeta" style="font-size:12px; color:var(--color-text-secondary);"></div>
+    </form>
+
+    <div class="kk-dialog__body" style="padding:0;">
+      <div tabindex="0" role="region" aria-labelledby="posHistoryTitle" class="table-wrapper" style="max-block-size:52vh;">
+        <table class="tx-table">
+          <caption>Riwayat transaksi cabang aktif</caption>
+          <thead>
+            <tr>
+              <th>No. Invoice / Ref</th>
+              <th>Tanggal / Jam</th>
+              <th>Pelanggan / Member</th>
+              <th>Metode</th>
+              <th>Status</th>
+              <th>Total</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="posHistoryTableBody">
+            <tr><td colspan="7" style="text-align:center; padding:24px; color:var(--color-text-muted);">Tekan tombol Cari Invoice untuk memuat riwayat cabang.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </dialog>
 
   <script>
     // State pengguna dari sesi PHP terautentikasi
@@ -546,5 +798,6 @@ $isAllowedCheckout = has_role(['owner', 'manajer', 'kasir']);
     }
   </script>
   <script src="public/app.js"></script>
+  <script src="public/js/pos-qris.js"></script>
 </body>
 </html>
