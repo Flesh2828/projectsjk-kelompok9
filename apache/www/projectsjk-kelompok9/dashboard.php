@@ -5,9 +5,10 @@
  * Pure Semantic HTML5 & CSS3
  */
 require_once __DIR__ . '/includes/auth.php';
-init_default_session();
-require_role(['owner', 'manager', 'accountant'], 'index.php');
+require_role(['owner', 'manajer', 'akuntan'], 'index.php');
 $currentUser = current_user();
+$isCrossOutlet = has_role(['owner', 'akuntan']);
+$userOutletId = !empty($currentUser['outlet_id']) ? (int)$currentUser['outlet_id'] : null;
 
 $db = getDb();
 $stmtOutlets = $db->query('SELECT * FROM outlets WHERE is_active = 1 ORDER BY id ASC');
@@ -31,12 +32,23 @@ $outlets = $stmtOutlets->fetchAll();
       <div class="data-card__header" style="padding:12px 20px;">
         <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
           <span style="font-weight:700; color:var(--color-text-primary);">📍 Filter Cabang Outlet:</span>
-          <select id="dashboardOutletFilter" class="form-control-native" style="width:auto; min-width:260px;" onchange="loadDashboardStats()">
-            <option value="all">Konsolidasi Seluruh Cabang (Owner View)</option>
-            <?php foreach ($outlets as $o): ?>
-              <option value="<?= $o['id'] ?>"><?= htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8') ?></option>
-            <?php endforeach; ?>
-          </select>
+          <?php if ($isCrossOutlet): ?>
+            <select id="dashboardOutletFilter" class="form-control-native" style="width:auto; min-width:260px;" onchange="loadDashboardStats()">
+              <option value="all">Semua Cabang (Konsolidasi)</option>
+              <?php foreach ($outlets as $o): ?>
+                <option value="<?= (int)$o['id'] ?>"><?= htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8') ?></option>
+              <?php endforeach; ?>
+            </select>
+          <?php else: ?>
+            <select id="dashboardOutletFilter" class="form-control-native" style="width:auto; min-width:260px; opacity:0.85; cursor:not-allowed;" disabled>
+              <?php foreach ($outlets as $o): ?>
+                <?php if ((int)$o['id'] === $userOutletId): ?>
+                  <option value="<?= (int)$o['id'] ?>" selected><?= htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8') ?></option>
+                <?php endif; ?>
+              <?php endforeach; ?>
+            </select>
+            <span class="status-pill" style="font-size:11px;">🔒 Terkunci ke Cabang Anda</span>
+          <?php endif; ?>
         </div>
         <button class="filter-pill" onclick="loadDashboardStats()">
           🔄 Segarkan Data
@@ -96,10 +108,25 @@ $outlets = $stmtOutlets->fetchAll();
         </div>
       </section>
 
-      <!-- Tabel 10 Transaksi Terakhir -->
+      <!-- Tabel Transaksi Terakhir & Pencarian Invoice -->
       <section class="data-card">
-        <header class="data-card__header">
-          <h3>🕒 10 Transaksi Penjualan Terakhir</h3>
+        <header class="data-card__header" style="flex-wrap:wrap; gap:10px;">
+          <h3>🕒 Transaksi Penjualan Terakhir</h3>
+          <form onsubmit="event.preventDefault(); loadDashboardStats();" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <input
+              type="text"
+              id="dashboardSearchInput"
+              class="form-control-native"
+              style="width:210px; height:32px; font-size:12px;"
+              placeholder="Cari invoice / pelanggan..."
+            >
+            <button type="submit" id="dashboardSearchBtn" class="filter-pill" style="padding:5px 12px; font-size:12px;">
+              🔍 Cari
+            </button>
+            <button type="button" class="filter-pill" style="padding:5px 10px; font-size:12px;" onclick="resetDashboardSearch()" title="Reset pencarian">
+              ✕
+            </button>
+          </form>
         </header>
         <div class="table-responsive">
           <table class="native-table">

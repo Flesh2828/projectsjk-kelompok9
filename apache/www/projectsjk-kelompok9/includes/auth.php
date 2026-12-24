@@ -47,22 +47,22 @@ function get_rbac_matrix(): array {
         'owner' => [
             'label' => 'Owner',
             'home' => 'dashboard.php',
-            'pages' => ['dashboard.php', 'pos.php', 'recipes.php', 'inventory.php'],
+            'pages' => ['dashboard.php', 'transactions.php', 'recipes.php', 'inventory.php'],
         ],
         'manajer' => [
             'label' => 'Manajer Outlet',
             'home' => 'dashboard.php',
-            'pages' => ['dashboard.php', 'pos.php', 'recipes.php', 'inventory.php'],
+            'pages' => ['dashboard.php', 'transactions.php', 'recipes.php', 'inventory.php'],
         ],
         'kasir' => [
             'label' => 'Kasir',
             'home' => 'pos.php',
-            'pages' => ['pos.php'],
+            'pages' => ['pos.php', 'transactions.php'],
         ],
         'barista' => [
             'label' => 'Barista',
             'home' => 'pos.php',
-            'pages' => ['pos.php', 'recipes.php'],
+            'pages' => ['pos.php', 'transactions.php', 'recipes.php', 'inventory.php'],
         ],
         'staff_gudang' => [
             'label' => 'Staf Gudang',
@@ -72,7 +72,7 @@ function get_rbac_matrix(): array {
         'akuntan' => [
             'label' => 'Akuntan',
             'home' => 'dashboard.php',
-            'pages' => ['dashboard.php'],
+            'pages' => ['dashboard.php', 'transactions.php'],
         ],
     ];
 }
@@ -174,7 +174,7 @@ function require_role(array|string $roles, string $redirect = 'index.php'): void
 
     $user = current_user();
     $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
-    $managedPages = ['dashboard.php', 'pos.php', 'recipes.php', 'inventory.php'];
+    $managedPages = ['dashboard.php', 'pos.php', 'recipes.php', 'inventory.php', 'transactions.php'];
 
     $allowedByRoleArg = has_role($roles);
     $allowedByPageMatrix = !in_array($currentPage, $managedPages, true) || can_access_page($currentPage, $user);
@@ -257,8 +257,14 @@ function login_user(string $username, string $password): bool|array {
     $user['role_canonical'] = $canonicalRole;
     $user['role_label'] = get_role_label($canonicalRole);
 
-    if (empty($user['outlet_name'])) {
-        $user['outlet_name'] = 'Semua Outlet (Konsolidasi)';
+    if (in_array($canonicalRole, ['owner', 'akuntan'], true)) {
+        $user['outlet_id'] = null;
+        $user['outlet_name'] = 'Semua Cabang (Pusat)';
+    } else {
+        $user['outlet_id'] = $user['outlet_id'] !== null ? (int)$user['outlet_id'] : null;
+        if (empty($user['outlet_name'])) {
+            $user['outlet_name'] = 'Cabang Tidak Terdaftar';
+        }
     }
 
     $_SESSION['user'] = $user;

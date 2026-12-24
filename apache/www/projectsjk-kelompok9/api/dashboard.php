@@ -3,15 +3,28 @@
  * API Dashboard Laba-Rugi, Omzet & Konsolidasi Multi-Outlet (F06)
  */
 header('Content-Type: application/json; charset=utf-8');
-require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../includes/auth.php';
+
+$user = requireApiAuth(['owner', 'manajer', 'akuntan']);
+$userRole = normalize_role((string)($user['role'] ?? ''));
 
 $db = getDb();
-$outletFilter = $_GET['outlet_id'] ?? 'all';
+$requestedOutlet = $_GET['outlet_id'] ?? 'all';
+$search = trim((string)($_GET['search'] ?? ''));
 
-$whereClause = "WHERE t.transaction_status = 'completed'";
+// Validasi RBAC sisi server: Manajer hanya boleh melihat data cabangnya sendiri
+if ($userRole === 'manajer') {
+    $outletFilter = (string)((int)($user['outlet_id'] ?? 0));
+} else {
+    $outletFilter = ($requestedOutlet !== '' && $requestedOutlet !== 'all' && is_numeric($requestedOutlet))
+        ? (string)((int)$requestedOutlet)
+        : 'all';
+}
+
+$whereClause = "WHERE t.transaction_status = 'completed' AND t.payment_status = 'paid'";
 $params = [];
 
-if ($outletFilter && $outletFilter !== 'all') {
+if ($outletFilter !== 'all') {
     $whereClause .= ' AND t.outlet_id = ?';
     $params[] = (int)$outletFilter;
 }
@@ -34,8 +47,8 @@ $grossProfit = (float)($summary['gross_profit'] ?? 0);
 $marginPct = $totalOmzet > 0 ? round(($grossProfit / $totalOmzet) * 100, 1) : 0;
 $summary['margin_pct'] = $marginPct;
 
-// 2. Performa Penjualan Antar-Cabang (Konsolidasi Owner View)
-$stmtOutletPerf = $db->prepare("
+// 2. Performa Penjualan Antar-Cabang (Konsolidasi Owner/Akuntan View atau Cabang Manajer)
+$perfSql = "
     SELECT 
         ot.id as outlet_id,
         ot.name as outlet_name,
@@ -44,12 +57,18 @@ $stmtOutletPerf = $db->prepare("
         COALESCE(SUM(t.total_hpp), 0) as total_hpp,
         (COALESCE(SUM(t.total_amount), 0) - COALESCE(SUM(t.total_hpp), 0)) as gross_profit
     FROM outlets ot
-    LEFT JOIN transactions t ON t.outlet_id = ot.id AND t.transaction_status = 'completed'
+    LEFT JOIN transactions t ON t.outlet_id = ot.id AND t.transaction_status = 'completed' AND t.payment_status = 'paid'
     WHERE ot.is_active = 1
-    GROUP BY ot.id, ot.name
-    ORDER BY total_omzet DESC
-");
-$stmtOutletPerf->execute();
+";
+$perfParams = [];
+if ($userRole === 'manajer') {
+    $perfSql .= ' AND ot.id = ?';
+    $perfParams[] = (int)$outletFilter;
+}
+$perfSql .= ' GROUP BY ot.id, ot.name ORDER BY total_omzet DESC';
+
+$stmtOutletPerf = $db->prepare($perfSql);
+$stmtOutletPerf->execute($perfParams);
 $outletPerformance = $stmtOutletPerf->fetchAll();
 
 // 3. Top Selling Menu (Menu Terlaris)
@@ -71,13 +90,26 @@ $stmtTop = $db->prepare("
 $stmtTop->execute($params);
 $topMenus = $stmtTop->fetchAll();
 
-// 4. 10 Transaksi Penjualan Terakhir
+// 4. Transaksi Penjualan Terakhir (atau Hasil Pencarian Invoice/Pelanggan)
+$recentWhere = $whereClause;
+$recentParams = $params;
+$recentLimit = 10;
+
+if ($search !== '') {
+    $recentWhere .= ' AND (t.invoice_no LIKE ? OR t.customer_name LIKE ?)';
+    $likeParam = '%' . $search . '%';
+    $recentParams[] = $likeParam;
+    $recentParams[] = $likeParam;
+    $recentLimit = 50;
+}
+
 $stmtRecent = $db->prepare("
     SELECT 
         t.id, 
         t.invoice_no, 
         t.customer_name, 
         t.payment_method, 
+        t.payment_status,
         t.total_amount, 
         t.total_hpp,
         (t.total_amount - t.total_hpp) as gross_profit, 
@@ -85,17 +117,18 @@ $stmtRecent = $db->prepare("
         ot.name as outlet_name
     FROM transactions t
     JOIN outlets ot ON t.outlet_id = ot.id
-    $whereClause
+    $recentWhere
     ORDER BY t.id DESC
-    LIMIT 10
+    LIMIT $recentLimit
 ");
-$stmtRecent->execute($params);
+$stmtRecent->execute($recentParams);
 $recentOrders = $stmtRecent->fetchAll();
 
 echo json_encode([
     'summary' => $summary,
     'outlet_performance' => $outletPerformance,
     'top_menus' => $topMenus,
-    'recent_orders' => $recentOrders
+    'recent_orders' => $recentOrders,
+    'locked_outlet_id' => $userRole === 'manajer' ? (int)$outletFilter : null
 ]);
 

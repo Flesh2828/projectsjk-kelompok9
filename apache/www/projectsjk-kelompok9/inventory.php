@@ -5,16 +5,17 @@
  * Pure Semantic HTML5 & CSS3
  */
 require_once __DIR__ . '/includes/auth.php';
-init_default_session();
-require_role(['owner', 'manager', 'barista', 'warehouse', 'accountant'], 'index.php');
+require_role(['owner', 'manajer', 'barista', 'staff_gudang'], 'index.php');
 $currentUser = current_user();
+$isOwner = has_role(['owner']);
+$userOutletId = !empty($currentUser['outlet_id']) ? (int)$currentUser['outlet_id'] : null;
 
 $db = getDb();
 $stmtOutlets = $db->query('SELECT * FROM outlets WHERE is_active = 1 ORDER BY id ASC');
 $outlets = $stmtOutlets->fetchAll();
 
-$isWarehouseOrManager = in_array($currentUser['role'], ['owner', 'manager', 'warehouse']);
-$isManagerOrOwner = in_array($currentUser['role'], ['owner', 'manager']);
+$isWarehouseOrManager = has_role(['owner', 'manajer', 'staff_gudang']);
+$isManagerOrOwner = has_role(['owner', 'manajer']);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -43,11 +44,21 @@ $isManagerOrOwner = in_array($currentUser['role'], ['owner', 'manager']);
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <div style="display:flex; align-items:center; gap:6px;">
           <span style="font-size:12px; font-weight:700; color:var(--color-text-primary);">Cabang:</span>
-          <select id="inventoryOutletFilter" class="form-control-native" style="width:auto; min-width:200px;" onchange="loadInventory()">
-            <?php foreach ($outlets as $o): ?>
-              <option value="<?= $o['id'] ?>"><?= htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8') ?></option>
-            <?php endforeach; ?>
-          </select>
+          <?php if ($isOwner): ?>
+            <select id="inventoryOutletFilter" class="form-control-native" style="width:auto; min-width:200px;" onchange="loadInventory()">
+              <?php foreach ($outlets as $o): ?>
+                <option value="<?= (int)$o['id'] ?>"><?= htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8') ?></option>
+              <?php endforeach; ?>
+            </select>
+          <?php else: ?>
+            <select id="inventoryOutletFilter" class="form-control-native" style="width:auto; min-width:200px; opacity:0.85; cursor:not-allowed;" disabled>
+              <?php foreach ($outlets as $o): ?>
+                <?php if ((int)$o['id'] === $userOutletId): ?>
+                  <option value="<?= (int)$o['id'] ?>" selected><?= htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8') ?></option>
+                <?php endif; ?>
+              <?php endforeach; ?>
+            </select>
+          <?php endif; ?>
         </div>
 
         <?php if ($isWarehouseOrManager): ?>
@@ -250,11 +261,21 @@ $isManagerOrOwner = in_array($currentUser['role'], ['owner', 'manager']);
         <form id="restockForm" onsubmit="event.preventDefault(); submitRestock();" style="display:flex; flex-direction:column; gap:12px;">
           <div class="form-group-custom">
             <label for="restockOutletSelect">Outlet Cabang Penerima</label>
-            <select id="restockOutletSelect" class="form-control-native">
-              <?php foreach ($outlets as $o): ?>
-                <option value="<?= $o['id'] ?>"><?= htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8') ?></option>
-              <?php endforeach; ?>
-            </select>
+            <?php if ($isOwner): ?>
+              <select id="restockOutletSelect" class="form-control-native">
+                <?php foreach ($outlets as $o): ?>
+                  <option value="<?= (int)$o['id'] ?>"><?= htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8') ?></option>
+                <?php endforeach; ?>
+              </select>
+            <?php else: ?>
+              <select id="restockOutletSelect" class="form-control-native" style="opacity:0.85; cursor:not-allowed;" disabled>
+                <?php foreach ($outlets as $o): ?>
+                  <?php if ((int)$o['id'] === $userOutletId): ?>
+                    <option value="<?= (int)$o['id'] ?>" selected><?= htmlspecialchars($o['name'], ENT_QUOTES, 'UTF-8') ?></option>
+                  <?php endif; ?>
+                <?php endforeach; ?>
+              </select>
+            <?php endif; ?>
           </div>
 
           <div class="form-group-custom">

@@ -163,6 +163,8 @@ CREATE TABLE `transactions` (
     `cash_given` DECIMAL(12, 2) DEFAULT 0.00,
     `change_due` DECIMAL(12, 2) DEFAULT 0.00,
     `transaction_status` VARCHAR(20) NOT NULL DEFAULT 'completed' COMMENT 'completed, cancelled',
+    `payment_status` ENUM('paid','pending','expired','cancelled') NOT NULL DEFAULT 'paid',
+    `qris_reference` VARCHAR(100) NULL DEFAULT NULL,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT `fk_trans_outlet` FOREIGN KEY (`outlet_id`) REFERENCES `outlets`(`id`) ON UPDATE CASCADE,
     CONSTRAINT `fk_trans_cashier` FOREIGN KEY (`cashier_id`) REFERENCES `users`(`id`) ON UPDATE CASCADE,
@@ -261,15 +263,32 @@ INSERT INTO `outlets` (`id`, `code`, `name`, `address`, `phone`, `is_active`) VA
 (2, 'OUT-02', 'KopiKita Gejayan', 'Jl. Gejayan No. 45, Sleman, Yogyakarta', '081298765432', 1),
 (3, 'OUT-03', 'KopiKita Malioboro', 'Jl. Malioboro No. 12, Kota Yogyakarta', '081311223344', 1);
 
--- 2. Users (6 Peran Pengguna)
+-- 2. Users (Multi-Outlet 6 Peran Pengguna, semua password: password123)
 -- Password plain: password123 (bcrypt cost 10, valid untuk PHP password_verify)
 INSERT INTO `users` (`id`, `outlet_id`, `username`, `password_hash`, `full_name`, `role`, `is_active`) VALUES
+-- Pusat (Lintas Cabang, outlet_id = NULL)
 (1, NULL, 'owner', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Hafidz Taufiqurrahman (Owner)', 'owner', 1),
-(2, 1, 'manajer', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Hanif Hanan (Manajer KopiKita 01)', 'manager', 1),
-(3, 1, 'kasir', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Dzaky Kasir (Outlet Kaliurang)', 'cashier', 1),
-(4, 1, 'barista', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Rafie Barista (Outlet Kaliurang)', 'barista', 1),
-(5, 1, 'staff_gudang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Imad Gudang (Staff Gudang)', 'warehouse', 1),
-(6, NULL, 'akuntan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Siti Akuntan & Auditor', 'accountant', 1);
+(2, NULL, 'akuntan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Siti Akuntan & Auditor (Pusat)', 'accountant', 1),
+-- Cabang 1: KopiKita Kaliurang (Pusat) (outlet_id = 1)
+(3, 1, 'manajer_kaliurang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Hanif Hanan (Manajer Kaliurang)', 'manager', 1),
+(4, 1, 'kasir_kaliurang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Dzaky Kasir (Kaliurang)', 'cashier', 1),
+(5, 1, 'barista_kaliurang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Rafie Barista (Kaliurang)', 'barista', 1),
+(6, 1, 'gudang_kaliurang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Imad Gudang (Kaliurang)', 'warehouse', 1),
+-- Cabang 2: KopiKita Gejayan (outlet_id = 2)
+(7, 2, 'manajer_gejayan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Rizky Manajer (Gejayan)', 'manager', 1),
+(8, 2, 'kasir_gejayan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Nadia Kasir (Gejayan)', 'cashier', 1),
+(9, 2, 'barista_gejayan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Bagas Barista (Gejayan)', 'barista', 1),
+(10, 2, 'gudang_gejayan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Fajar Gudang (Gejayan)', 'warehouse', 1),
+-- Cabang 3: KopiKita Malioboro (outlet_id = 3)
+(11, 3, 'manajer_malioboro', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Dewi Manajer (Malioboro)', 'manager', 1),
+(12, 3, 'kasir_malioboro', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Taufik Kasir (Malioboro)', 'cashier', 1),
+(13, 3, 'barista_malioboro', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Alya Barista (Malioboro)', 'barista', 1),
+(14, 3, 'gudang_malioboro', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Ilham Gudang (Malioboro)', 'warehouse', 1),
+-- Alias Username Lama (Kompatibilitas Cabang 1 Kaliurang)
+(15, 1, 'manajer', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Hanif Hanan (Manajer Kaliurang)', 'manager', 1),
+(16, 1, 'kasir', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Dzaky Kasir (Kaliurang)', 'cashier', 1),
+(17, 1, 'barista', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Rafie Barista (Kaliurang)', 'barista', 1),
+(18, 1, 'staff_gudang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Imad Gudang (Kaliurang)', 'warehouse', 1);
 
 -- 3. Categories
 INSERT INTO `categories` (`id`, `name`, `description`) VALUES
@@ -361,19 +380,45 @@ INSERT INTO `recipes_bom` (`menu_id`, `ingredient_id`, `dosage`) VALUES
 INSERT INTO `recipes_bom` (`menu_id`, `ingredient_id`, `dosage`) VALUES
 (6, 8, 1.0000);
 
--- 8. Sample Transactions (Data Penjualan Awal untuk Dashboard F06)
-INSERT INTO `transactions` (`id`, `outlet_id`, `cashier_id`, `invoice_no`, `customer_name`, `payment_method`, `total_amount`, `total_hpp`, `cash_given`, `change_due`, `transaction_status`, `created_at`) VALUES
-(1, 1, 3, 'KPK-01-20261101', 'Budi Santoso', 'cash', 44000.00, 16720.00, 50000.00, 6000.00, 'completed', '2026-11-11 10:15:00'),
-(2, 1, 3, 'KPK-01-20261102', 'Siti Rahma', 'qris_sandbox', 28000.00, 9660.00, 28000.00, 0.00, 'completed', '2026-11-11 11:30:00'),
-(3, 2, 3, 'KPK-02-20261101', 'Ahmad Fadil', 'cash', 38000.00, 15000.00, 50000.00, 12000.00, 'completed', '2026-11-11 12:45:00');
+-- 8. Sample Transactions (Data Penjualan Riil Multi-Outlet untuk Dashboard F06)
+INSERT INTO `transactions` (`id`, `outlet_id`, `cashier_id`, `invoice_no`, `customer_name`, `payment_method`, `total_amount`, `total_hpp`, `cash_given`, `change_due`, `transaction_status`, `payment_status`, `qris_reference`, `created_at`) VALUES
+-- Cabang 1: KopiKita Kaliurang (Pusat)
+(1, 1, 4, 'KPK-01-20261220-001', 'Budi Santoso', 'cash', 44000.00, 16720.00, 50000.00, 6000.00, 'completed', 'paid', NULL, '2026-12-20 10:15:00'),
+(2, 1, 4, 'KPK-01-20261221-002', 'Siti Rahma', 'qris_sandbox', 28000.00, 9660.00, 28000.00, 0.00, 'completed', 'paid', 'QRIS-01-20261221-002', '2026-12-21 11:30:00'),
+(3, 1, 4, 'KPK-01-20261222-003', 'Raka Pratama', 'qris_sandbox', 58000.00, 25820.00, 58000.00, 0.00, 'completed', 'paid', 'QRIS-01-20261222-003', '2026-12-22 14:20:00'),
+(4, 1, 4, 'KPK-01-20261223-004', 'Daffa Putra', 'cash', 44000.00, 10810.00, 50000.00, 6000.00, 'completed', 'paid', NULL, '2026-12-23 16:05:00'),
+-- Cabang 2: KopiKita Gejayan
+(5, 2, 8, 'KPK-02-20261220-001', 'Ahmad Fadil', 'cash', 38000.00, 17410.00, 50000.00, 12000.00, 'completed', 'paid', NULL, '2026-12-20 12:45:00'),
+(6, 2, 8, 'KPK-02-20261221-002', 'Nadia Kusuma', 'qris_sandbox', 76000.00, 26280.00, 76000.00, 0.00, 'completed', 'paid', 'QRIS-02-20261221-002', '2026-12-21 15:10:00'),
+(7, 2, 8, 'KPK-02-20261222-003', 'Dimas Wijaya', 'cash', 54000.00, 18620.00, 60000.00, 6000.00, 'completed', 'paid', NULL, '2026-12-22 18:30:00'),
+(8, 2, 8, 'KPK-02-20261223-004', 'Clara Putri', 'qris_sandbox', 52000.00, 12000.00, 52000.00, 0.00, 'completed', 'paid', 'QRIS-02-20261223-004', '2026-12-23 19:15:00'),
+-- Cabang 3: KopiKita Malioboro
+(9, 3, 12, 'KPK-03-20261220-001', 'Siti Aisyah', 'qris_sandbox', 68000.00, 26480.00, 68000.00, 0.00, 'completed', 'paid', 'QRIS-03-20261220-001', '2026-12-20 13:20:00'),
+(10, 3, 12, 'KPK-03-20261221-002', 'Hendra Gunawan', 'cash', 60000.00, 26310.00, 100000.00, 40000.00, 'completed', 'paid', NULL, '2026-12-21 17:40:00'),
+(11, 3, 12, 'KPK-03-20261222-003', 'Maya Lestari', 'qris_sandbox', 44000.00, 10810.00, 44000.00, 0.00, 'completed', 'paid', 'QRIS-03-20261222-003', '2026-12-22 20:05:00');
 
 -- 9. Sample Transaction Items
 INSERT INTO `transaction_items` (`transaction_id`, `menu_id`, `quantity`, `unit_price`, `unit_hpp`, `subtotal`, `subtotal_hpp`) VALUES
 (1, 1, 1, 20000.00, 8410.0000, 20000.00, 8410.00),
 (1, 2, 1, 24000.00, 8310.0000, 24000.00, 8310.00),
 (2, 3, 1, 28000.00, 9660.0000, 28000.00, 9660.00),
-(3, 1, 1, 20000.00, 8410.0000, 20000.00, 8410.00),
-(3, 6, 1, 18000.00, 9000.0000, 18000.00, 9000.00);
+(3, 1, 2, 20000.00, 8410.0000, 40000.00, 16820.00),
+(3, 6, 1, 18000.00, 9000.0000, 18000.00, 9000.00),
+(4, 5, 1, 26000.00, 6000.0000, 26000.00, 6000.00),
+(4, 4, 1, 18000.00, 4810.0000, 18000.00, 4810.00),
+(5, 1, 1, 20000.00, 8410.0000, 20000.00, 8410.00),
+(5, 6, 1, 18000.00, 9000.0000, 18000.00, 9000.00),
+(6, 2, 2, 24000.00, 8310.0000, 48000.00, 16620.00),
+(6, 3, 1, 28000.00, 9660.0000, 28000.00, 9660.00),
+(7, 4, 2, 18000.00, 4810.0000, 36000.00, 9620.00),
+(7, 6, 1, 18000.00, 9000.0000, 18000.00, 9000.00),
+(8, 5, 2, 26000.00, 6000.0000, 52000.00, 12000.00),
+(9, 1, 2, 20000.00, 8410.0000, 40000.00, 16820.00),
+(9, 3, 1, 28000.00, 9660.0000, 28000.00, 9660.00),
+(10, 2, 1, 24000.00, 8310.0000, 24000.00, 8310.00),
+(10, 6, 2, 18000.00, 9000.0000, 36000.00, 18000.00),
+(11, 4, 1, 18000.00, 4810.0000, 18000.00, 4810.00),
+(11, 5, 1, 26000.00, 6000.0000, 26000.00, 6000.00);
 
 -- 10. Seed Data Members (PIN demo: 123456)
 -- Catatan: Verifikasi / regenerasi hash PIN di Docker bila diperlukan via php -r "echo password_hash('123456', PASSWORD_BCRYPT);"

@@ -361,6 +361,8 @@ CREATE TABLE `transactions` (
   `cash_given` decimal(12,2) DEFAULT 0.00,
   `change_due` decimal(12,2) DEFAULT 0.00,
   `transaction_status` varchar(20) NOT NULL DEFAULT 'completed' COMMENT 'completed, cancelled',
+  `payment_status` enum('paid','pending','expired','cancelled') NOT NULL DEFAULT 'paid',
+  `qris_reference` varchar(100) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -368,18 +370,24 @@ CREATE TABLE `transactions` (
 -- Dumping data untuk tabel `transactions`
 --
 
-INSERT INTO `transactions` (`id`, `outlet_id`, `cashier_id`, `invoice_no`, `customer_name`, `payment_method`, `total_amount`, `total_hpp`, `cash_given`, `change_due`, `transaction_status`, `created_at`) VALUES
-(1, 1, 3, 'KPK-01-20261101', 'Budi Santoso', 'cash', 44000.00, 16720.00, 50000.00, 6000.00, 'completed', '2026-11-11 10:15:00'),
-(2, 1, 3, 'KPK-01-20261102', 'Siti Rahma', 'qris_sandbox', 28000.00, 9660.00, 28000.00, 0.00, 'completed', '2026-11-11 11:30:00'),
-(3, 2, 3, 'KPK-02-20261101', 'Ahmad Fadil', 'cash', 38000.00, 15000.00, 50000.00, 12000.00, 'completed', '2026-11-11 12:45:00'),
-(4, 1, 3, 'KPK-01-20261112-5148', 'Budi Pembeli PHP', 'cash', 40000.00, 16820.00, 50000.00, 10000.00, 'completed', '2026-11-12 14:56:58'),
-(5, 1, 3, 'KPK-01-20261112-4680', 'Pelanggan Apache Live', 'cash', 24000.00, 8310.00, 50000.00, 26000.00, 'completed', '2026-11-12 14:58:17'),
-(6, 1, 3, 'KPK-01-20261112-8823', 'Pelanggan Walk-in', 'cash', 28000.00, 9660.00, 28000.00, 0.00, 'completed', '2026-11-12 15:09:49'),
-(7, 1, 3, 'KPK-01-20261113-3131', 'Pelanggan Figma UI Test', 'cash', 20000.00, 8410.00, 30000.00, 10000.00, 'completed', '2026-11-13 15:01:57'),
-(8, 1, 1, 'KPK-01-20261113-8207', 'Pelanggan Walk-in', 'qris_sandbox', 24000.00, 8310.00, 24000.00, 0.00, 'completed', '2026-11-13 15:07:59'),
-(9, 1, 1, 'KPK-01-20261113-5530', 'Satya', 'qris_sandbox', 54000.00, 15660.00, 54000.00, 0.00, 'completed', '2026-11-13 15:29:53'),
-(10, 1, 1, 'KPK-01-20261113-3007', 'satya', 'cash', 20000.00, 8410.00, 50000.00, 30000.00, 'completed', '2026-11-13 15:31:47'),
-(11, 1, 1, 'KPK-01-20261116-5312', 'daffa', 'cash', 28000.00, 9660.00, 50000.00, 22000.00, 'completed', '2026-11-16 13:42:50');
+INSERT INTO `transactions` (`id`, `outlet_id`, `cashier_id`, `invoice_no`, `customer_name`, `payment_method`, `total_amount`, `total_hpp`, `cash_given`, `change_due`, `transaction_status`, `payment_status`, `qris_reference`, `created_at`) VALUES
+(1, 1, 3, 'KPK-01-20261101', 'Budi Santoso', 'cash', 44000.00, 16720.00, 50000.00, 6000.00, 'completed', 'paid', NULL, '2026-11-11 10:15:00'),
+(2, 1, 3, 'KPK-01-20261102', 'Siti Rahma', 'qris_sandbox', 28000.00, 9660.00, 28000.00, 0.00, 'completed', 'paid', 'QRIS-01-20261102', '2026-11-11 11:30:00'),
+(3, 2, 12, 'KPK-02-20261101', 'Ahmad Fadil', 'cash', 38000.00, 17410.00, 50000.00, 12000.00, 'completed', 'paid', NULL, '2026-11-11 12:45:00'),
+(4, 1, 3, 'KPK-01-20261112-5148', 'Budi Pembeli PHP', 'cash', 40000.00, 16820.00, 50000.00, 10000.00, 'completed', 'paid', NULL, '2026-11-12 14:56:58'),
+(5, 1, 3, 'KPK-01-20261112-4680', 'Pelanggan Apache Live', 'cash', 24000.00, 8310.00, 50000.00, 26000.00, 'completed', 'paid', NULL, '2026-11-12 14:58:17'),
+(6, 1, 3, 'KPK-01-20261112-8823', 'Pelanggan Walk-in', 'cash', 28000.00, 9660.00, 28000.00, 0.00, 'completed', 'paid', NULL, '2026-11-12 15:09:49'),
+(7, 1, 3, 'KPK-01-20261113-3131', 'Pelanggan Figma UI Test', 'cash', 20000.00, 8410.00, 30000.00, 10000.00, 'completed', 'paid', NULL, '2026-11-13 15:01:57'),
+(8, 1, 1, 'KPK-01-20261113-8207', 'Pelanggan Walk-in', 'qris_sandbox', 24000.00, 8310.00, 24000.00, 0.00, 'completed', 'paid', 'QRIS-01-20261113-8207', '2026-11-13 15:07:59'),
+(9, 1, 1, 'KPK-01-20261113-5530', 'Satya', 'qris_sandbox', 54000.00, 15660.00, 54000.00, 0.00, 'completed', 'paid', 'QRIS-01-20261113-5530', '2026-11-13 15:29:53'),
+(10, 1, 1, 'KPK-01-20261113-3007', 'satya', 'cash', 20000.00, 8410.00, 50000.00, 30000.00, 'completed', 'paid', NULL, '2026-11-13 15:31:47'),
+(11, 1, 1, 'KPK-01-20261116-5312', 'daffa', 'cash', 28000.00, 9660.00, 50000.00, 22000.00, 'completed', 'paid', NULL, '2026-11-16 13:42:50'),
+(12, 2, 12, 'KPK-02-20261221-002', 'Nadia Kusuma', 'qris_sandbox', 76000.00, 26280.00, 76000.00, 0.00, 'completed', 'paid', 'QRIS-02-20261221-002', '2026-12-21 15:10:00'),
+(13, 2, 12, 'KPK-02-20261222-003', 'Dimas Wijaya', 'cash', 54000.00, 18620.00, 60000.00, 6000.00, 'completed', 'paid', NULL, '2026-12-22 18:30:00'),
+(14, 2, 12, 'KPK-02-20261223-004', 'Clara Putri', 'qris_sandbox', 52000.00, 12000.00, 52000.00, 0.00, 'completed', 'paid', 'QRIS-02-20261223-004', '2026-12-23 19:15:00'),
+(15, 3, 16, 'KPK-03-20261220-001', 'Siti Aisyah', 'qris_sandbox', 68000.00, 26480.00, 68000.00, 0.00, 'completed', 'paid', 'QRIS-03-20261220-001', '2026-12-20 13:20:00'),
+(16, 3, 16, 'KPK-03-20261221-002', 'Hendra Gunawan', 'cash', 60000.00, 26310.00, 100000.00, 40000.00, 'completed', 'paid', NULL, '2026-12-21 17:40:00'),
+(17, 3, 16, 'KPK-03-20261222-003', 'Maya Lestari', 'qris_sandbox', 44000.00, 10810.00, 44000.00, 0.00, 'completed', 'paid', 'QRIS-03-20261222-003', '2026-12-22 20:05:00');
 
 -- --------------------------------------------------------
 
@@ -416,7 +424,18 @@ INSERT INTO `transaction_items` (`id`, `transaction_id`, `menu_id`, `quantity`, 
 (11, 9, 5, 1, 26000.00, 6000.0000, 26000.00, 6000.00),
 (12, 9, 3, 1, 28000.00, 9660.0000, 28000.00, 9660.00),
 (13, 10, 1, 1, 20000.00, 8410.0000, 20000.00, 8410.00),
-(14, 11, 3, 1, 28000.00, 9660.0000, 28000.00, 9660.00);
+(14, 11, 3, 1, 28000.00, 9660.0000, 28000.00, 9660.00),
+(15, 12, 2, 2, 24000.00, 8310.0000, 48000.00, 16620.00),
+(16, 12, 3, 1, 28000.00, 9660.0000, 28000.00, 9660.00),
+(17, 13, 4, 2, 18000.00, 4810.0000, 36000.00, 9620.00),
+(18, 13, 6, 1, 18000.00, 9000.0000, 18000.00, 9000.00),
+(19, 14, 5, 2, 26000.00, 6000.0000, 52000.00, 12000.00),
+(20, 15, 1, 2, 20000.00, 8410.0000, 40000.00, 16820.00),
+(21, 15, 3, 1, 28000.00, 9660.0000, 28000.00, 9660.00),
+(22, 16, 2, 1, 24000.00, 8310.0000, 24000.00, 8310.00),
+(23, 16, 6, 2, 18000.00, 9000.0000, 36000.00, 18000.00),
+(24, 17, 4, 1, 18000.00, 4810.0000, 18000.00, 4810.00),
+(25, 17, 5, 1, 26000.00, 6000.0000, 26000.00, 6000.00);
 
 -- --------------------------------------------------------
 
@@ -441,11 +460,23 @@ CREATE TABLE `users` (
 
 INSERT INTO `users` (`id`, `outlet_id`, `username`, `password_hash`, `full_name`, `role`, `is_active`, `created_at`) VALUES
 (1, NULL, 'owner', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Hafidz Taufiqurrahman (Owner)', 'owner', 1, '2026-11-12 14:49:41'),
-(2, 1, 'manajer', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Hanif Hanan (Manajer KopiKita 01)', 'manager', 1, '2026-11-12 14:49:41'),
-(3, 1, 'kasir', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Dzaky Kasir (Outlet Kaliurang)', 'cashier', 1, '2026-11-12 14:49:41'),
-(4, 1, 'barista', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Rafie Barista (Outlet Kaliurang)', 'barista', 1, '2026-11-12 14:49:41'),
-(5, 1, 'staff_gudang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Imad Gudang (Staff Gudang)', 'warehouse', 1, '2026-11-12 14:49:41'),
-(6, NULL, 'akuntan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Siti Akuntan & Auditor', 'accountant', 1, '2026-11-12 14:49:41');
+(2, 1, 'manajer', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Hanif Hanan (Manajer Kaliurang)', 'manager', 1, '2026-11-12 14:49:41'),
+(3, 1, 'kasir', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Dzaky Kasir (Kaliurang)', 'cashier', 1, '2026-11-12 14:49:41'),
+(4, 1, 'barista', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Rafie Barista (Kaliurang)', 'barista', 1, '2026-11-12 14:49:41'),
+(5, 1, 'staff_gudang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Imad Gudang (Kaliurang)', 'warehouse', 1, '2026-11-12 14:49:41'),
+(6, NULL, 'akuntan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Siti Akuntan & Auditor (Pusat)', 'accountant', 1, '2026-11-12 14:49:41'),
+(7, 1, 'manajer_kaliurang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Hanif Hanan (Manajer Kaliurang)', 'manager', 1, '2026-11-12 14:49:41'),
+(8, 1, 'kasir_kaliurang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Dzaky Kasir (Kaliurang)', 'cashier', 1, '2026-11-12 14:49:41'),
+(9, 1, 'barista_kaliurang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Rafie Barista (Kaliurang)', 'barista', 1, '2026-11-12 14:49:41'),
+(10, 1, 'gudang_kaliurang', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Imad Gudang (Kaliurang)', 'warehouse', 1, '2026-11-12 14:49:41'),
+(11, 2, 'manajer_gejayan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Rizky Manajer (Gejayan)', 'manager', 1, '2026-11-12 14:49:41'),
+(12, 2, 'kasir_gejayan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Nadia Kasir (Gejayan)', 'cashier', 1, '2026-11-12 14:49:41'),
+(13, 2, 'barista_gejayan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Bagas Barista (Gejayan)', 'barista', 1, '2026-11-12 14:49:41'),
+(14, 2, 'gudang_gejayan', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Fajar Gudang (Gejayan)', 'warehouse', 1, '2026-11-12 14:49:41'),
+(15, 3, 'manajer_malioboro', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Dewi Manajer (Malioboro)', 'manager', 1, '2026-11-12 14:49:41'),
+(16, 3, 'kasir_malioboro', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Taufik Kasir (Malioboro)', 'cashier', 1, '2026-11-12 14:49:41'),
+(17, 3, 'barista_malioboro', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Alya Barista (Malioboro)', 'barista', 1, '2026-11-12 14:49:41'),
+(18, 3, 'gudang_malioboro', '$2y$10$99FCExyl/8kUTh4WpDPIs.5PNb6Ub2sRl.P1zf.DsgPL0XkHsQTo6', 'Ilham Gudang (Malioboro)', 'warehouse', 1, '2026-11-12 14:49:41');
 
 -- --------------------------------------------------------
 
@@ -704,19 +735,19 @@ ALTER TABLE `recipes_bom`
 -- AUTO_INCREMENT untuk tabel `transactions`
 --
 ALTER TABLE `transactions`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18;
 
 --
 -- AUTO_INCREMENT untuk tabel `transaction_items`
 --
 ALTER TABLE `transaction_items`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=26;
 
 --
 -- AUTO_INCREMENT untuk tabel `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
 
 ALTER TABLE `members`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
