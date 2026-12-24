@@ -308,7 +308,17 @@ $rbacRoles = get_rbac_matrix();
           <?php endforeach; ?>
         </div>
         <div style="font-size:11px; color:var(--color-accent-sand); margin-top:10px; line-height:1.45;">
-          Setelah autentikasi berhasil, Anda otomatis diarahkan ke halaman kerja utama sesuai peran akun.
+          Setelah autentikasi berhasil, Anda otomatis diarahkan ke halaman kerja utama sesuai peran &amp; cabang akun.
+        </div>
+      </div>
+
+      <div class="role-summary-box" style="margin-top:12px;">
+        <div class="role-summary-title">Akun Pengujian Multi-Outlet (Password: <code style="color:#fff;">password123</code>)</div>
+        <div style="font-size:11px; color:var(--color-accent-sand); line-height:1.55;">
+          <div><strong style="color:#fff;">Pusat:</strong> <code>owner</code>, <code>akuntan</code></div>
+          <div><strong style="color:#fff;">Kaliurang (1):</strong> <code>manajer_kaliurang</code>, <code>kasir_kaliurang</code>, <code>barista_kaliurang</code>, <code>gudang_kaliurang</code></div>
+          <div><strong style="color:#fff;">Gejayan (2):</strong> <code>manajer_gejayan</code>, <code>kasir_gejayan</code>, <code>barista_gejayan</code>, <code>gudang_gejayan</code></div>
+          <div><strong style="color:#fff;">Malioboro (3):</strong> <code>manajer_malioboro</code>, <code>kasir_malioboro</code>, <code>barista_malioboro</code>, <code>gudang_malioboro</code></div>
         </div>
       </div>
     </section>

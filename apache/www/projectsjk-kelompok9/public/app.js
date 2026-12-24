@@ -918,10 +918,20 @@ function printReceipt() {
 async function loadDashboardStats() {
   const filterEl = document.getElementById('dashboardOutletFilter');
   const outletFilter = filterEl ? filterEl.value : 'all';
+  const searchEl = document.getElementById('dashboardSearchInput');
+  const searchQuery = searchEl ? searchEl.value.trim() : '';
 
   try {
-    const res = await fetch(apiUrl(`api/dashboard/stats?outlet_id=${outletFilter}`));
+    let url = `api/dashboard/stats?outlet_id=${encodeURIComponent(outletFilter)}`;
+    if (searchQuery !== '') {
+      url += `&search=${encodeURIComponent(searchQuery)}`;
+    }
+    const res = await fetch(apiUrl(url));
     const data = await res.json();
+    if (!res.ok) {
+      console.error('Gagal mengambil data dashboard:', data.error || res.statusText);
+      return;
+    }
 
     const omzetEl = document.getElementById('dashOmzet');
     if (omzetEl) omzetEl.textContent = formatRupiah(data.summary.total_omzet);
@@ -944,7 +954,7 @@ async function loadDashboardStats() {
       data.outlet_performance.forEach(op => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td>${op.outlet_name}</td>
+          <td>${escapeHtmlText(op.outlet_name)}</td>
           <td>${op.transactions_count}</td>
           <td style="font-weight:700; color:var(--color-primary);">${formatRupiah(op.total_omzet)}</td>
           <td style="color:var(--color-danger);">${formatRupiah(op.total_hpp)}</td>
@@ -958,14 +968,20 @@ async function loadDashboardStats() {
     if (recTbody && data.recent_orders) {
       recTbody.innerHTML = '';
       if (data.recent_orders.length === 0) {
-        recTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--color-text-muted);">Belum ada transaksi</td></tr>`;
+        const emptyMsg = searchQuery !== ''
+          ? `Tidak ada transaksi yang cocok dengan pencarian "${escapeHtmlText(searchQuery)}"`
+          : 'Belum ada transaksi';
+        recTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--color-text-muted);">${emptyMsg}</td></tr>`;
       } else {
         data.recent_orders.forEach(ro => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
-            <td><code>${ro.invoice_no}</code></td>
-            <td>${ro.outlet_name}</td>
-            <td><span class="status-pill">${ro.payment_method}</span></td>
+            <td>
+              <code>${escapeHtmlText(ro.invoice_no)}</code>
+              <div style="font-size:11px; color:var(--color-text-muted);">${escapeHtmlText(ro.customer_name || 'Walk-in')}</div>
+            </td>
+            <td>${escapeHtmlText(ro.outlet_name)}</td>
+            <td><span class="status-pill">${escapeHtmlText(ro.payment_method)}</span></td>
             <td style="font-weight:700;">${formatRupiah(ro.total_amount)}</td>
             <td style="color:var(--color-success); font-weight:600;">+${formatRupiah(ro.gross_profit)}</td>
           `;
@@ -976,6 +992,12 @@ async function loadDashboardStats() {
   } catch (err) {
     console.error('Gagal mengambil data dashboard:', err);
   }
+}
+
+function resetDashboardSearch() {
+  const searchEl = document.getElementById('dashboardSearchInput');
+  if (searchEl) searchEl.value = '';
+  loadDashboardStats();
 }
 
 // ==========================================
@@ -1499,6 +1521,11 @@ async function deleteIngredient(ingId, ingName) {
 }
 
 function openRestockForIngredient(ingId) {
+  const filterEl = document.getElementById('inventoryOutletFilter');
+  const outSelect = document.getElementById('restockOutletSelect');
+  if (filterEl && outSelect && !outSelect.disabled) {
+    outSelect.value = filterEl.value;
+  }
   const select = document.getElementById('restockIngredientSelect');
   if (select) {
     select.value = ingId;
@@ -1601,7 +1628,11 @@ async function submitRestock() {
 // Critical Alerts Tab (F05)
 async function loadCriticalAlerts() {
   try {
-    const res = await fetch(apiUrl('api/inventory.php?action=critical-alerts'));
+    let alertUrl = 'api/inventory.php?action=critical-alerts';
+    if (currentUser && currentUser.outlet_id) {
+      alertUrl += `&outlet_id=${encodeURIComponent(currentUser.outlet_id)}`;
+    }
+    const res = await fetch(apiUrl(alertUrl));
     const alerts = await res.json();
 
     const badge = document.getElementById('alertBadgeCount');

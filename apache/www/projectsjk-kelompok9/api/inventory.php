@@ -10,18 +10,14 @@ require_once __DIR__ . '/../includes/auth.php';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $action = $_GET['action'] ?? '';
 
+$authUser = requireApiAuth(['owner', 'manajer', 'barista', 'staff_gudang']);
+$authRole = normalize_role((string)($authUser['role'] ?? ''));
+$isOwner = ($authRole === 'owner');
+$lockedOutletId = (!$isOwner && !empty($authUser['outlet_id'])) ? (int)$authUser['outlet_id'] : null;
+
 // Pengamanan seluruh request POST
 if ($method === 'POST') {
-    if (!is_logged_in()) {
-        http_response_code(401);
-        echo json_encode([
-            'error' => 'Unauthorized',
-            'message' => 'Silakan login terlebih dahulu.'
-        ]);
-        exit;
-    }
-
-    if (!has_role(['owner', 'manager', 'warehouse'])) {
+    if (!has_role(['owner', 'manajer', 'staff_gudang'])) {
         http_response_code(403);
         echo json_encode([
             'error' => 'Forbidden',
@@ -39,7 +35,7 @@ $db = getDb();
 // 1. GET CRITICAL ALERTS ONLY (F05)
 // ==========================================
 if ($method === 'GET' && $action === 'critical-alerts') {
-    $outletId = isset($_GET['outlet_id']) && is_numeric($_GET['outlet_id']) ? (int)$_GET['outlet_id'] : null;
+    $outletId = $lockedOutletId ?? (isset($_GET['outlet_id']) && is_numeric($_GET['outlet_id']) ? (int)$_GET['outlet_id'] : null);
 
     $sql = '
         SELECT 
@@ -74,7 +70,7 @@ if ($method === 'GET' && $action === 'critical-alerts') {
 // 2. GET INVENTORY LIST (F04)
 // ==========================================
 if ($method === 'GET') {
-    $outletId = isset($_GET['outlet_id']) && is_numeric($_GET['outlet_id']) ? (int)$_GET['outlet_id'] : null;
+    $outletId = $lockedOutletId ?? (isset($_GET['outlet_id']) && is_numeric($_GET['outlet_id']) ? (int)$_GET['outlet_id'] : null);
 
     $sql = '
         SELECT 
@@ -125,8 +121,8 @@ if ($method === 'POST' && ($action === 'create' || (isset($_POST['action']) && $
     $costPerUnit = isset($body['cost_per_unit']) ? (float)$body['cost_per_unit'] : 0.0;
     $minStockAlert = isset($body['min_stock_alert']) ? (float)$body['min_stock_alert'] : 100.0;
     $initialStock = isset($body['initial_stock']) ? (float)$body['initial_stock'] : 0.0;
-    $targetOutletId = !empty($body['outlet_id']) ? (int)$body['outlet_id'] : null;
-    $userId = isset($body['user_id']) ? (int)$body['user_id'] : 1;
+    $targetOutletId = $lockedOutletId ?? (!empty($body['outlet_id']) ? (int)$body['outlet_id'] : null);
+    $userId = (int)($authUser['id'] ?? 1);
 
     if (empty($name) || empty($unit)) {
         http_response_code(400);
@@ -232,10 +228,10 @@ if ($method === 'POST' && ($action === 'update' || (isset($_POST['action']) && $
     $unit = trim($body['unit'] ?? '');
     $costPerUnit = isset($body['cost_per_unit']) ? (float)$body['cost_per_unit'] : null;
     $minStockAlert = isset($body['min_stock_alert']) ? (float)$body['min_stock_alert'] : null;
-    $outletId = !empty($body['outlet_id']) ? (int)$body['outlet_id'] : null;
+    $outletId = $lockedOutletId ?? (!empty($body['outlet_id']) ? (int)$body['outlet_id'] : null);
     $currentStock = isset($body['current_stock']) ? (float)$body['current_stock'] : null;
     $adjustmentNotes = trim($body['adjustment_notes'] ?? 'Penyesuaian stok opname / edit bahan');
-    $userId = isset($body['user_id']) ? (int)$body['user_id'] : 1;
+    $userId = (int)($authUser['id'] ?? 1);
 
     if ($id <= 0 || empty($name)) {
         http_response_code(400);
@@ -405,12 +401,12 @@ if ($method === 'POST') {
         $body = $_POST;
     }
 
-    $outletId = !empty($body['outlet_id']) ? (int)$body['outlet_id'] : (int)($_SESSION['user']['outlet_id'] ?? 1);
+    $outletId = $lockedOutletId ?? (!empty($body['outlet_id']) ? (int)$body['outlet_id'] : 1);
     $ingredientId = isset($body['ingredient_id']) ? (int)$body['ingredient_id'] : 0;
     $quantity = isset($body['quantity']) ? (float)$body['quantity'] : 0.0;
     $newCost = !empty($body['new_cost_per_unit']) ? (float)$body['new_cost_per_unit'] : null;
     $notes = !empty($body['notes']) ? trim($body['notes']) : 'Restok barang masuk';
-    $userId = isset($body['user_id']) ? (int)$body['user_id'] : 1;
+    $userId = (int)($authUser['id'] ?? 1);
 
     if ($outletId <= 0 || $ingredientId <= 0 || $quantity <= 0) {
         http_response_code(400);

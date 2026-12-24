@@ -55,6 +55,9 @@ if (!empty($_SESSION['flash_error'])) {
       <?php if ($currentUser && can_access_page('pos.php', $currentUser)): ?>
         <a href="pos.php" class="top-nav-link <?= $activePage === 'pos.php' ? 'active' : '' ?>">POS Kasir</a>
       <?php endif; ?>
+      <?php if ($currentUser && can_access_page('transactions.php', $currentUser)): ?>
+        <a href="transactions.php" class="top-nav-link <?= $activePage === 'transactions.php' ? 'active' : '' ?>">Riwayat Transaksi</a>
+      <?php endif; ?>
       <?php if ($currentUser && can_access_page('recipes.php', $currentUser)): ?>
         <a href="recipes.php" class="top-nav-link <?= $activePage === 'recipes.php' ? 'active' : '' ?>">Resep &amp; BOM</a>
       <?php endif; ?>
@@ -87,7 +90,13 @@ if (!empty($_SESSION['flash_error'])) {
             <span style="font-weight:500; opacity:0.8;">(<?= htmlspecialchars($roleLabel, ENT_QUOTES, 'UTF-8') ?>)</span>
           </div>
           <div style="font-size:10px; color:var(--color-accent-sand);" id="currentOutletDisplay">
-            <?= htmlspecialchars((string)($currentUser['outlet_name'] ?? 'Semua Outlet'), ENT_QUOTES, 'UTF-8') ?>
+            <?= htmlspecialchars(
+              !empty($currentUser['outlet_id'])
+                ? (string)($currentUser['outlet_name'] ?? 'Cabang #' . (int)$currentUser['outlet_id'])
+                : 'Semua Cabang (Pusat)',
+              ENT_QUOTES,
+              'UTF-8'
+            ) ?>
           </div>
         </div>
       </div>
