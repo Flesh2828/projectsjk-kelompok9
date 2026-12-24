@@ -17,7 +17,52 @@ if (!is_logged_in()) {
     exit;
 }
 
+// Pembatasan ketat POS hanya untuk Kasir dan Barista
+if (!has_role(['kasir', 'barista'])) {
+    http_response_code(403);
+    echo json_encode([
+        'error' => 'Forbidden: Hanya peran Kasir atau Barista yang diizinkan mengakses POS.'
+    ]);
+    exit;
+}
+
+$sessionUser = current_user();
+$outletId = isset($sessionUser['outlet_id']) ? (int)$sessionUser['outlet_id'] : 0;
+if ($outletId <= 0) {
+    http_response_code(403);
+    echo json_encode([
+        'error' => 'Akun Anda tidak terhubung ke cabang manapun (outlet_id kosong). Hubungi administrator.'
+    ]);
+    exit;
+}
+
 require_once __DIR__ . '/../config/db.php';
+
+/**
+ * Deteksi ketersediaan kolom payment_status dan qris_reference pada tabel transactions
+ * agar tetap kompatibel sebelum & sesudah migrasi schema merge.
+ */
+function detectTransactionSchema(PDO $db): array {
+    $hasPaymentStatus = false;
+    $hasQrisReference = false;
+    try {
+        $stmt = $db->query('SHOW COLUMNS FROM transactions');
+        foreach ($stmt->fetchAll() as $col) {
+            $field = strtolower((string)($col['Field'] ?? ''));
+            if ($field === 'payment_status') {
+                $hasPaymentStatus = true;
+            } elseif ($field === 'qris_reference') {
+                $hasQrisReference = true;
+            }
+        }
+    } catch (Throwable $e) {
+        // Fallback aman jika metadata tidak terbaca
+    }
+    return [
+        'has_payment_status' => $hasPaymentStatus,
+        'has_qris_reference' => $hasQrisReference,
+    ];
+}
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $action = $_GET['action'] ?? '';
@@ -27,13 +72,6 @@ $db = getDb();
 // 1. GET ?action=lookup_member&q=... (Pencarian Member & Voucher Aktif)
 // =========================================================================
 if ($method === 'GET' && $action === 'lookup_member') {
-    if (!has_role(['owner', 'manajer', 'kasir', 'barista'])) {
-        http_response_code(403);
-        echo json_encode([
-            'error' => 'Forbidden: Peran Anda tidak memiliki izin mencari data member.'
-        ]);
-        exit;
-    }
 
     $query = trim((string)($_GET['q'] ?? ''));
     if ($query === '') {
@@ -161,15 +199,7 @@ if ($method !== 'POST') {
     exit;
 }
 
-// POS checkout hanya dapat digunakan oleh owner, manajer, dan kasir
-if (!has_role(['owner', 'manajer', 'kasir'])) {
-    http_response_code(403);
-    echo json_encode([
-        'error' => 'Forbidden: Anda tidak memiliki izin melakukan transaksi POS.'
-    ]);
-    exit;
-}
-
+// POS checkout hanya dapat digunakan oleh kasir dan barista (sudah divalidasi di atas)
 $startTime = microtime(true);
 
 $inputRaw = file_get_contents('php://input');
@@ -178,12 +208,18 @@ if (!is_array($body)) {
     $body = $_POST;
 }
 
-$user = current_user();
-$outletId = !empty($user['outlet_id']) ? (int)$user['outlet_id'] : 1;
+$user = $sessionUser;
 $cashierId = (int)$user['id'];
 $customerName = !empty($body['customer_name']) ? trim((string)$body['customer_name']) : 'Pelanggan Walk-in';
 $paymentMethod = !empty($body['payment_method']) ? trim((string)$body['payment_method']) : 'cash';
-if (!in_array($paymentMethod, ['cash', 'qris_sandbox'], true)) {
+if ($paymentMethod === 'qris_sandbox') {
+    http_response_code(400);
+    echo json_encode([
+        'error' => 'Pembayaran QRIS Sandbox harus melalui gateway api/qris_sandbox.php.'
+    ]);
+    exit;
+}
+if ($paymentMethod !== 'cash') {
     $paymentMethod = 'cash';
 }
 $cashGiven = isset($body['cash_given']) ? (float)$body['cash_given'] : 0.0;
@@ -259,7 +295,17 @@ if (empty($preparedItems)) {
     exit;
 }
 
-// 2. Verifikasi Ketersediaan Stok Bahan Baku (F04 Atomic Check)
+// 2. Pastikan cabang aktif valid & ambil nama cabang resmi
+$stmtOutlet = $db->prepare('SELECT id, code, name FROM outlets WHERE id = ? AND is_active = 1 LIMIT 1');
+$stmtOutlet->execute([$outletId]);
+$activeOutlet = $stmtOutlet->fetch();
+if (!$activeOutlet) {
+    http_response_code(403);
+    echo json_encode(['error' => 'Cabang aktif pengguna tidak ditemukan atau tidak aktif.']);
+    exit;
+}
+
+// 3. Verifikasi Awal Ketersediaan Stok Bahan Baku (F04 Atomic Check)
 $stmtCheckStock = $db->prepare('
     SELECT current_stock
     FROM outlet_stocks
@@ -286,11 +332,39 @@ foreach ($stockDeductionMap as $ingId => $neededQty) {
     }
 }
 
-// 3. Generate No. Invoice
-$invoiceNo = 'KPK-' . sprintf('%02d', $outletId) . '-' . date('Ymd') . '-' . substr((string)microtime(false), 2, 4);
+$schema = detectTransactionSchema($db);
+
+// 4. Generate No. Invoice
+$invoiceNo = 'KPK-' . sprintf('%02d', $outletId) . '-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
 
 try {
     $db->beginTransaction();
+
+    // 4a. Kunci & validasi ulang stok bahan baku di dalam transaksi atomik (cegah race condition)
+    $stmtLockStock = $db->prepare('
+        SELECT current_stock
+        FROM outlet_stocks
+        WHERE outlet_id = ? AND ingredient_id = ?
+        FOR UPDATE
+    ');
+    ksort($stockDeductionMap);
+    foreach ($stockDeductionMap as $ingId => $neededQty) {
+        $stmtLockStock->execute([$outletId, $ingId]);
+        $stockRow = $stmtLockStock->fetch();
+        $available = $stockRow ? (float)$stockRow['current_stock'] : 0.0;
+        if ($available < $neededQty) {
+            $stmtIngInfo->execute([$ingId]);
+            $ing = $stmtIngInfo->fetch();
+            $ingName = $ing['name'] ?? "Bahan #{$ingId}";
+            $ingUnit = $ing['unit'] ?? 'unit';
+            $db->rollBack();
+            http_response_code(400);
+            echo json_encode([
+                'error' => "Stok bahan baku tidak mencukupi untuk: {$ingName}. Dibutuhkan: {$neededQty} {$ingUnit}, Tersedia: {$available} {$ingUnit}"
+            ]);
+            exit;
+        }
+    }
 
     // 4. Kunci & Validasi Member (jika ada)
     $member = null;
@@ -406,16 +480,13 @@ try {
     $changeDue = $paymentMethod === 'cash' ? max(0.0, $effectiveCashGiven - $finalTotal) : 0.0;
     $pointsEarned = $member !== null ? (int)floor($finalTotal / 1000) : 0;
 
-    // 7. Simpan Transaksi Induk (beserta member_id, voucher_code, discount_amount, points_earned)
-    $stmtInsertTrans = $db->prepare("
-        INSERT INTO transactions (
-            outlet_id, cashier_id, invoice_no, customer_name, payment_method,
-            total_amount, total_hpp, cash_given, change_due, transaction_status,
-            member_id, voucher_code, discount_amount, points_earned
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?)
-    ");
-    $stmtInsertTrans->execute([
+    // 7. Simpan Transaksi Induk (beserta member_id, voucher_code, discount_amount, points_earned, dan kolom kontrak opsional)
+    $insertCols = [
+        'outlet_id', 'cashier_id', 'invoice_no', 'customer_name', 'payment_method',
+        'total_amount', 'total_hpp', 'cash_given', 'change_due', 'transaction_status',
+        'member_id', 'voucher_code', 'discount_amount', 'points_earned'
+    ];
+    $insertVals = [
         $outletId,
         $cashierId,
         $invoiceNo,
@@ -425,11 +496,25 @@ try {
         $totalHpp,
         $effectiveCashGiven,
         $changeDue,
+        'completed',
         $member !== null ? (int)$member['id'] : null,
         $appliedVoucherCode,
         $discountAmount,
         $pointsEarned
-    ]);
+    ];
+    if ($schema['has_payment_status']) {
+        $insertCols[] = 'payment_status';
+        $insertVals[] = 'paid';
+    }
+    if ($schema['has_qris_reference']) {
+        $insertCols[] = 'qris_reference';
+        $insertVals[] = null;
+    }
+    $placeholders = implode(', ', array_fill(0, count($insertCols), '?'));
+    $stmtInsertTrans = $db->prepare(
+        'INSERT INTO transactions (' . implode(', ', $insertCols) . ') VALUES (' . $placeholders . ')'
+    );
+    $stmtInsertTrans->execute($insertVals);
     $transactionId = (int)$db->lastInsertId();
 
     // 8. Simpan Rincian Item Transaksi
@@ -552,6 +637,10 @@ try {
         'invoice_no' => $invoiceNo,
         'order_id' => $transactionId,
         'transaction_id' => $transactionId,
+        'outlet_id' => $outletId,
+        'outlet_name' => (string)$activeOutlet['name'],
+        'cashier_name' => (string)($user['full_name'] ?? $user['username'] ?? '-'),
+        'created_at' => date('Y-m-d H:i:s'),
         'customer_name' => $customerName,
         'subtotal_amount' => $subtotalAmount,
         'discount_amount' => $discountAmount,
@@ -561,6 +650,8 @@ try {
         'cash_given' => $effectiveCashGiven,
         'change_due' => $changeDue,
         'payment_method' => $paymentMethod,
+        'payment_status' => 'paid',
+        'qris_reference' => null,
         'member_id' => $member !== null ? (int)$member['id'] : null,
         'member_name' => $member !== null ? (string)$member['name'] : null,
         'member_tier' => $newTier,
