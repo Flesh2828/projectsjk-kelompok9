@@ -64,6 +64,9 @@ if (!empty($_SESSION['flash_error'])) {
       <?php if ($currentUser && can_access_page('inventory.php', $currentUser)): ?>
         <a href="inventory.php" class="top-nav-link <?= $activePage === 'inventory.php' ? 'active' : '' ?>">Inventori</a>
       <?php endif; ?>
+      <?php if ($currentUser && has_role(['owner', 'manajer', 'akuntan', 'kasir', 'barista', 'staff_gudang'])): ?>
+        <a href="shifts.php" class="top-nav-link <?= $activePage === 'shifts.php' ? 'active' : '' ?>">Jadwal Shift</a>
+      <?php endif; ?>
     </nav>
   </div>
 

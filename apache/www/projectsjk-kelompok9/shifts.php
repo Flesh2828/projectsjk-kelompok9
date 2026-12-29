@@ -6,9 +6,10 @@ require_role(['owner', 'manager', 'accountant', 'cashier', 'barista', 'warehouse
 $currentUser = current_user();
 $db = getDb();
 $outlets = $db->query('SELECT id, name FROM outlets WHERE is_active = 1 ORDER BY id ASC')->fetchAll();
-$canManage = in_array($currentUser['role'], ['owner', 'manager'], true);
-$canChooseOutlet = in_array($currentUser['role'], ['owner', 'accountant'], true);
-$canAttend = in_array($currentUser['role'], ['cashier', 'barista', 'warehouse'], true);
+$normalizedRole = normalize_role((string) ($currentUser['role'] ?? ''));
+$canManage = in_array($normalizedRole, ['owner', 'manajer'], true);
+$canChooseOutlet = in_array($normalizedRole, ['owner', 'manajer', 'akuntan'], true);
+$canAttend = in_array($normalizedRole, ['kasir', 'barista', 'staff_gudang'], true);
 $initialOutletId = $currentUser['outlet_id'] ?? null;
 if ($canChooseOutlet && empty($initialOutletId) && !empty($outlets)) {
     $initialOutletId = $outlets[0]['id'];

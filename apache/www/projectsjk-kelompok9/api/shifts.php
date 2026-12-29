@@ -73,10 +73,10 @@ function shiftsWeekStart($value): ?string
 
 function shiftsResolveOutlet(PDO $db, array $user, $requestedOutlet): ?int
 {
-    $role = $user['role'] ?? '';
+    $role = normalize_role((string) ($user['role'] ?? ''));
     $sessionOutlet = shiftsPositiveInt($user['outlet_id'] ?? null);
 
-    if (in_array($role, ['owner', 'accountant'], true)) {
+    if (in_array($role, ['owner', 'manajer', 'akuntan'], true)) {
         if ($requestedOutlet === null || $requestedOutlet === '') {
             return null;
         }
@@ -104,7 +104,7 @@ function shiftsResolveOutlet(PDO $db, array $user, $requestedOutlet): ?int
 
 function shiftsRequireManager(array $user): void
 {
-    if (!in_array($user['role'] ?? '', ['owner', 'manager'], true)) {
+    if (!in_array(normalize_role((string) ($user['role'] ?? '')), ['owner', 'manajer'], true)) {
         shiftsRespond(['error' => 'Hanya owner atau manager yang dapat mengelola roster.'], 403);
     }
 }
@@ -230,7 +230,7 @@ function shiftsRequireEditable(PDO $db, int $shiftId, int $outletId): array
 
 try {
     if ($method === 'GET' && $action === 'staff') {
-        if (!in_array($user['role'], ['owner', 'manager', 'accountant'], true)) {
+        if (!in_array(normalize_role((string) ($user['role'] ?? '')), ['owner', 'manajer', 'akuntan'], true)) {
             shiftsRespond(['error' => 'Anda tidak memiliki akses untuk melihat daftar staf roster.'], 403);
         }
         $outletId = shiftsResolveOutlet($db, $user, $_GET['outlet_id'] ?? null);
@@ -515,7 +515,7 @@ try {
         }
 
         if ($action === 'check_in' || $action === 'check_out') {
-            if (!in_array($user['role'], ['cashier', 'barista', 'warehouse'], true)) {
+            if (!in_array(normalize_role((string) ($user['role'] ?? '')), ['kasir', 'barista', 'staff_gudang'], true)) {
                 shiftsRespond(['error' => 'Hanya staf roster yang dapat melakukan presensi sendiri.'], 403);
             }
             $outletId = shiftsResolveOutlet($db, $user, $input['outlet_id'] ?? null);
