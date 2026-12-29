@@ -1,0 +1,305 @@
+/* ==========================================================
+   F10 - AUDIT LOG, VOID TRANSAKSI & STOCK OPNAME
+   KopiKita Design System
+   ========================================================== */
+
+.audit-page {
+    width: 100%;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding-bottom: 40px;
+}
+
+.audit-page-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.audit-page-heading h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--color-primary-dark);
+}
+
+.audit-page-heading p {
+    margin-top: 5px;
+    color: var(--color-text-tertiary);
+    font-size: 13px;
+}
+
+.audit-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.audit-tabs .filter-pill {
+    cursor: pointer;
+}
+
+.audit-tabs .filter-pill.active {
+    background: var(--color-primary);
+    color: white;
+}
+
+.audit-panel {
+    margin-bottom: 20px;
+    min-width: 0;
+}
+
+.audit-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px;
+}
+
+.audit-toolbar input {
+    flex: 1;
+    min-width: 220px;
+}
+
+.audit-toolbar select {
+    min-width: 190px;
+}
+
+.audit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    max-width: 650px;
+}
+
+.audit-form label,
+.audit-page label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-text-secondary);
+}
+
+.audit-form textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+.audit-inline-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.audit-inline-form input {
+    flex: 1;
+    min-width: 0;
+}
+
+.audit-inline-form button {
+    white-space: nowrap;
+}
+
+.audit-transaction-card {
+    margin: 0 20px 20px;
+    padding: 18px;
+    background: var(--color-primary-subtle);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
+.audit-transaction-card h3 {
+    margin-bottom: 12px;
+    color: var(--color-primary-dark);
+}
+
+.audit-transaction-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.audit-detail-item {
+    padding: 10px;
+    background: white;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-subtle);
+}
+
+.audit-detail-item span {
+    display: block;
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+}
+
+.audit-detail-item strong {
+    display: block;
+    margin-top: 3px;
+    overflow-wrap: anywhere;
+}
+
+.audit-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    padding: 18px 20px 0;
+}
+
+.audit-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 18px;
+    background: var(--color-primary-subtle);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
+.audit-metric span {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+}
+
+.audit-metric strong {
+    font-size: 28px;
+    color: var(--color-primary-dark);
+}
+
+.audit-metric small {
+    color: var(--color-text-tertiary);
+}
+
+.audit-history {
+    padding: 20px;
+    margin-top: 10px;
+}
+
+.audit-history h3 {
+    margin-bottom: 14px;
+    color: var(--color-primary-dark);
+}
+
+.audit-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border-radius: var(--radius-full);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.audit-status--success {
+    color: var(--color-success);
+    background: var(--color-success-bg);
+}
+
+.audit-status--danger {
+    color: var(--color-danger);
+    background: var(--color-danger-bg);
+}
+
+.audit-status--warning {
+    color: var(--color-warning);
+    background: var(--color-warning-bg);
+}
+
+.audit-action-button {
+    border: 1px solid var(--color-border);
+    background: white;
+    color: var(--color-primary);
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.audit-action-button:hover {
+    background: var(--color-primary-subtle);
+}
+
+.audit-empty,
+.audit-loading,
+.audit-error {
+    padding: 24px;
+    text-align: center;
+    color: var(--color-text-tertiary);
+}
+
+.audit-error {
+    color: var(--color-danger);
+}
+
+.audit-notification {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 999;
+    max-width: min(420px, calc(100vw - 40px));
+    padding: 13px 18px;
+    background: var(--color-primary-dark);
+    color: white;
+    border-radius: var(--radius-md);
+    box-shadow: var(--elevation-7);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: var(--transition-normal);
+}
+
+.audit-notification.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.audit-notification.error {
+    background: var(--color-danger);
+}
+
+.audit-notification.success {
+    background: var(--color-success);
+}
+
+.audit-panel[hidden],
+#auditVoidForm[hidden],
+#auditTransactionResult[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 768px) {
+    .audit-page {
+        padding: 16px 12px 30px;
+    }
+
+    .audit-page-heading h1 {
+        font-size: 20px;
+    }
+
+    .audit-toolbar,
+    .audit-inline-form {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .audit-toolbar input,
+    .audit-toolbar select {
+        width: 100%;
+    }
+
+    .audit-transaction-details {
+        grid-template-columns: 1fr;
+    }
+
+    .audit-form {
+        padding: 14px;
+    }
+
+    .audit-history {
+        padding: 14px;
+    }
+}
