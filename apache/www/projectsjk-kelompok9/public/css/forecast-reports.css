@@ -1,0 +1,256 @@
+.fr-page {
+  padding-bottom: 48px;
+}
+
+.fr-hero {
+  margin-bottom: 16px;
+}
+
+.fr-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin-bottom: 4px;
+}
+
+.fr-hero h1 {
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.4px;
+  margin-bottom: 6px;
+}
+
+.fr-hero p,
+.fr-formula,
+.fr-lock-note,
+.fr-report-card p {
+  color: var(--color-text-secondary);
+  max-width: 70ch;
+}
+
+.fr-outlet-card .data-card__header {
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.fr-outlet-card label {
+  font-weight: 700;
+}
+
+.fr-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 16px;
+}
+
+.fr-tab {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  font-weight: 700;
+  padding: 10px 14px;
+}
+
+.fr-tab.is-active {
+  color: var(--color-primary-dark);
+  border-bottom-color: var(--color-accent);
+}
+
+.fr-form-head,
+.fr-actions,
+.fr-presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fr-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  padding: 16px 20px 20px;
+  align-items: end;
+}
+
+.fr-filter-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.fr-filter-grid .form-control-native,
+.fr-outlet-card .form-control-native {
+  width: 100%;
+  min-width: 0;
+}
+
+.fr-formula {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.fr-status {
+  min-height: 1.4em;
+  margin: 0 0 12px;
+  color: var(--color-text-tertiary);
+  font-size: 13px;
+}
+
+.fr-chart-grid,
+.fr-report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fr-report-grid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.fr-chart {
+  min-height: 180px;
+  padding: 12px 16px 16px;
+}
+
+.fr-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.fr-chart-label,
+.fr-chart-value,
+.fr-chart-tick {
+  font-size: 11px;
+  fill: var(--color-text-secondary);
+  font-family: var(--font-sans);
+}
+
+.fr-chart-label {
+  font-size: 10px;
+}
+
+.fr-empty {
+  color: var(--color-text-tertiary);
+  padding: 12px 4px 4px;
+}
+
+.fr-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.fr-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fr-badge--kritis {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.fr-badge--segera {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.fr-badge--aman {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.fr-btn {
+  appearance: none;
+  border: 1px solid var(--color-border);
+  background: #fff;
+  color: var(--color-text-primary);
+  border-radius: var(--radius-full);
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fr-btn:hover,
+.filter-pill.is-active {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+.fr-btn--primary {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+.fr-presets {
+  padding: 14px 20px 0;
+}
+
+.fr-filter-grid--dates {
+  grid-template-columns: repeat(2, minmax(180px, 280px));
+}
+
+.fr-report-card {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-2);
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fr-report-card h3 {
+  font-size: 16px;
+}
+
+.fr-report-card .fr-actions {
+  margin-top: auto;
+}
+
+.fr-lock-note {
+  font-size: 12px;
+}
+
+@media (max-width: 980px) {
+  .fr-filter-grid,
+  .fr-chart-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fr-hero h1 {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 720px) {
+  .fr-filter-grid,
+  .fr-filter-grid--dates,
+  .fr-chart-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fr-tabs {
+    overflow-x: auto;
+  }
+}
