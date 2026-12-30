@@ -11,6 +11,8 @@ $canonicalRole = $currentUser ? normalize_role((string)($currentUser['role'] ?? 
 $displayName = $currentUser ? trim((string)($currentUser['full_name'] ?? '')) : '';
 $roleKeywords = match ($canonicalRole) {
     'owner' => ['owner'],
+    'manajer_pusat' => ['manajer pusat', 'manajer operasional', 'hq'],
+    'gudang_pusat' => ['gudang pusat', 'admin gudang pusat', 'hq'],
     'manajer' => ['manajer', 'manager'],
     'kasir' => ['kasir', 'cashier'],
     'barista' => ['barista'],
@@ -42,12 +44,14 @@ if ($currentUser && can_access_page('inventory.php', $currentUser)) {
             ');
             $alertStmt->execute([(int)$currentUser['outlet_id']]);
         } else {
-            $alertStmt = $db->query('
+            $typeFilter = hasOutletTypeColumn($db) ? " AND o.type = 'cabang'" : '';
+            $alertStmt = $db->query("
                 SELECT COUNT(*) AS alert_count
                 FROM outlet_stocks os
                 JOIN ingredients i ON os.ingredient_id = i.id
-                WHERE os.current_stock <= i.min_stock_alert
-            ');
+                JOIN outlets o ON os.outlet_id = o.id
+                WHERE o.is_active = 1{$typeFilter} AND os.current_stock <= i.min_stock_alert
+            ");
         }
         $alertCount = (int)($alertStmt->fetch()['alert_count'] ?? 0);
     } catch (Exception $e) {
@@ -70,6 +74,11 @@ if (!empty($_SESSION['flash_error'])) {
     </div>
 
     <nav class="top-nav-links" aria-label="Navigasi Halaman Utama">
+      <?php if ($currentUser && has_role(['owner', 'manajer_pusat', 'gudang_pusat', 'akuntan'])): ?>
+        <a href="central.php" class="top-nav-link <?= $activePage === 'central.php' ? 'active' : '' ?>">Pusat &amp; Distribusi</a>
+      <?php elseif ($currentUser && has_role(['manajer', 'staff_gudang'])): ?>
+        <a href="central.php?tab=transfers" class="top-nav-link <?= $activePage === 'central.php' ? 'active' : '' ?>">Request Restok</a>
+      <?php endif; ?>
       <?php if ($currentUser && can_access_page('dashboard.php', $currentUser)): ?>
         <a href="dashboard.php" class="top-nav-link <?= $activePage === 'dashboard.php' ? 'active' : '' ?>">Laba-Rugi</a>
       <?php endif; ?>
@@ -85,10 +94,10 @@ if (!empty($_SESSION['flash_error'])) {
       <?php if ($currentUser && can_access_page('inventory.php', $currentUser)): ?>
         <a href="inventory.php" class="top-nav-link <?= $activePage === 'inventory.php' ? 'active' : '' ?>">Inventori</a>
       <?php endif; ?>
-      <?php if ($currentUser && has_role(['owner', 'manajer', 'akuntan', 'kasir', 'barista', 'staff_gudang'])): ?>
+      <?php if ($currentUser && has_role(['owner', 'manajer_pusat', 'manajer', 'akuntan', 'kasir', 'barista', 'staff_gudang'])): ?>
         <a href="shifts.php" class="top-nav-link <?= $activePage === 'shifts.php' ? 'active' : '' ?>">Jadwal Shift</a>
       <?php endif; ?>
-      <?php if ($currentUser && has_role(['owner', 'manajer', 'akuntan', 'staff_gudang'])): ?>
+      <?php if ($currentUser && has_role(['owner', 'manajer_pusat', 'manajer', 'akuntan', 'staff_gudang'])): ?>
         <a href="audit.php" class="top-nav-link <?= $activePage === 'audit.php' ? 'active' : '' ?>">Audit &amp; Opname</a>
         <a href="forecast_reports.php" class="top-nav-link <?= $activePage === 'forecast_reports.php' ? 'active' : '' ?>">Prediksi &amp; Ekspor</a>
       <?php endif; ?>
@@ -125,13 +134,17 @@ if (!empty($_SESSION['flash_error'])) {
             <?php endif; ?>
           </div>
           <div class="user-profile-outlet" id="currentOutletDisplay">
-            <?= htmlspecialchars(
-              !empty($currentUser['outlet_id'])
-                ? (string)($currentUser['outlet_name'] ?? 'Cabang #' . (int)$currentUser['outlet_id'])
-                : 'Semua Cabang (Pusat)',
-              ENT_QUOTES,
-              'UTF-8'
-            ) ?>
+            <?php
+              $unitBadge = match ($canonicalRole) {
+                  'owner' => 'Owner (Semua Cabang)',
+                  'akuntan' => 'Akuntan (Semua Cabang)',
+                  'manajer_pusat', 'gudang_pusat' => 'KopiKita HQ (Pusat)',
+                  default => !empty($currentUser['outlet_id'])
+                      ? (string)($currentUser['outlet_name'] ?? 'Cabang #' . (int)$currentUser['outlet_id'])
+                      : 'Cabang Tidak Terdaftar',
+              };
+            ?>
+            <?= htmlspecialchars($unitBadge, ENT_QUOTES, 'UTF-8') ?>
           </div>
         </div>
       </div>

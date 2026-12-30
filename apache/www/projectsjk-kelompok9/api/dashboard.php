@@ -5,7 +5,7 @@
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../includes/auth.php';
 
-$user = requireApiAuth(['owner', 'manajer', 'akuntan']);
+$user = requireApiAuth(['owner', 'manajer_pusat', 'manajer', 'akuntan']);
 $userRole = normalize_role((string)($user['role'] ?? ''));
 
 $db = getDb();
@@ -47,7 +47,8 @@ $grossProfit = (float)($summary['gross_profit'] ?? 0);
 $marginPct = $totalOmzet > 0 ? round(($grossProfit / $totalOmzet) * 100, 1) : 0;
 $summary['margin_pct'] = $marginPct;
 
-// 2. Performa Penjualan Antar-Cabang (Konsolidasi Owner/Akuntan View atau Cabang Manajer)
+// 2. Performa Penjualan Antar-Cabang (Konsolidasi Owner/Manajer Pusat/Akuntan View atau Cabang Manajer)
+$outletTypeFilter = hasOutletTypeColumn($db) ? " AND ot.type = 'cabang'" : '';
 $perfSql = "
     SELECT 
         ot.id as outlet_id,
@@ -58,7 +59,7 @@ $perfSql = "
         (COALESCE(SUM(t.total_amount), 0) - COALESCE(SUM(t.total_hpp), 0)) as gross_profit
     FROM outlets ot
     LEFT JOIN transactions t ON t.outlet_id = ot.id AND t.transaction_status = 'completed' AND t.payment_status = 'paid'
-    WHERE ot.is_active = 1
+    WHERE ot.is_active = 1{$outletTypeFilter}
 ";
 $perfParams = [];
 if ($userRole === 'manajer') {

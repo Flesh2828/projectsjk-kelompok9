@@ -222,6 +222,8 @@ function buildReceiptPayload(PDO $db, int $transactionId, string $qrisRef, array
         return null;
     }
 
+    $canViewHpp = is_logged_in() && has_role(['owner', 'manajer_pusat', 'manajer', 'akuntan']);
+
     $stmtItems = $db->prepare('
         SELECT ti.menu_id AS product_id, m.name, m.code, ti.quantity, ti.unit_price, ti.unit_hpp, ti.subtotal, ti.subtotal_hpp
         FROM transaction_items ti
@@ -230,17 +232,20 @@ function buildReceiptPayload(PDO $db, int $transactionId, string $qrisRef, array
         ORDER BY ti.id ASC
     ');
     $stmtItems->execute([$transactionId]);
-    $items = array_map(static function (array $it): array {
-        return [
+    $items = array_map(static function (array $it) use ($canViewHpp): array {
+        $row = [
             'product_id' => (int)$it['product_id'],
             'code' => (string)$it['code'],
             'name' => (string)$it['name'],
             'quantity' => (int)$it['quantity'],
             'unit_price' => (float)$it['unit_price'],
-            'unit_hpp' => (float)$it['unit_hpp'],
             'subtotal' => (float)$it['subtotal'],
-            'subtotal_hpp' => (float)$it['subtotal_hpp'],
         ];
+        if ($canViewHpp) {
+            $row['unit_hpp'] = (float)$it['unit_hpp'];
+            $row['subtotal_hpp'] = (float)$it['subtotal_hpp'];
+        }
+        return $row;
     }, $stmtItems->fetchAll());
 
     $discount = (float)$tx['discount_amount'];
@@ -251,7 +256,7 @@ function buildReceiptPayload(PDO $db, int $transactionId, string $qrisRef, array
         ? (string)$tx['qris_reference']
         : $qrisRef;
 
-    return [
+    $payload = [
         'transaction_id' => (int)$tx['id'],
         'order_id' => (int)$tx['id'],
         'invoice_no' => (string)$tx['invoice_no'],
@@ -267,8 +272,6 @@ function buildReceiptPayload(PDO $db, int $transactionId, string $qrisRef, array
         'subtotal_amount' => $subtotal,
         'discount_amount' => $discount,
         'total_amount' => $total,
-        'total_hpp' => $totalHpp,
-        'gross_profit' => $total - $totalHpp,
         'cash_given' => (float)$tx['cash_given'],
         'change_due' => (float)$tx['change_due'],
         'member_id' => $tx['member_id'] !== null ? (int)$tx['member_id'] : null,
@@ -283,6 +286,11 @@ function buildReceiptPayload(PDO $db, int $transactionId, string $qrisRef, array
         'items' => $items,
         'critical_alerts' => $criticalAlerts ?? [],
     ];
+    if ($canViewHpp) {
+        $payload['total_hpp'] = $totalHpp;
+        $payload['gross_profit'] = $total - $totalHpp;
+    }
+    return $payload;
 }
 
 /**

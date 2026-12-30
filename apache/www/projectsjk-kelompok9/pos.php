@@ -12,7 +12,9 @@ $currentUser = current_user();
 if (!has_role(['kasir', 'barista'])) {
     $roleLabelDenied = get_role_label((string)($currentUser['role'] ?? ''));
     $_SESSION['flash_error'] = "Akses ditolak: Halaman POS hanya dapat diakses oleh Kasir atau Barista (Peran Anda: {$roleLabelDenied}).";
-    if (has_role('staff_gudang')) {
+    if (has_role(['manajer_pusat', 'gudang_pusat'])) {
+        header('Location: central.php');
+    } elseif (has_role('staff_gudang')) {
         header('Location: inventory.php');
     } elseif (has_role(['owner', 'manajer', 'akuntan'])) {
         header('Location: dashboard.php');
@@ -30,12 +32,19 @@ if ($outletId <= 0) {
 }
 
 $db = getDb();
-$stmtOutlet = $db->prepare('SELECT id, code, name, address FROM outlets WHERE id = ? LIMIT 1');
+$hasType = hasOutletTypeColumn($db);
+$selectOutletCols = $hasType ? 'id, code, name, address, type' : 'id, code, name, address';
+$stmtOutlet = $db->prepare("SELECT {$selectOutletCols} FROM outlets WHERE id = ? LIMIT 1");
 $stmtOutlet->execute([$outletId]);
 $activeOutlet = $stmtOutlet->fetch();
 if (!$activeOutlet) {
     $_SESSION['flash_error'] = 'Cabang aktif pengguna tidak ditemukan di database.';
     header('Location: index.php');
+    exit;
+}
+if ($hasType && ($activeOutlet['type'] ?? 'cabang') === 'pusat') {
+    $_SESSION['flash_error'] = 'Unit KopiKita HQ (Pusat) tidak digunakan sebagai cabang penjualan POS ritel.';
+    header('Location: central.php');
     exit;
 }
 
@@ -66,10 +75,10 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
       background: #ffffff;
       border: 1px solid var(--color-border);
       border-radius: var(--radius-md);
-      padding: 10px 12px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .member-panel__title {
@@ -90,6 +99,7 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
     }
 
     .member-search-row .form-control-native {
+      min-width: 0;
       flex: 1;
       height: 32px;
       font-size: 12px;
@@ -218,7 +228,7 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
     }
   </style>
 </head>
-<body class="app-shell">
+<body class="app-shell pos-page">
 
   <!-- Shared Top Navigation Bar -->
   <?php include __DIR__ . '/includes/navbar.php'; ?>
@@ -298,7 +308,7 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
       </header>
 
       <!-- Cart Items List (Scrollable) -->
-      <section class="cart-items-scroll" id="cartItemsList" style="min-height:110px;">
+      <section class="cart-items-scroll" id="cartItemsList">
         <div class="cart-empty-state">
           <span class="icon">🛒</span>
           <p>Keranjang masih kosong</p>
@@ -321,7 +331,7 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
               type="text"
               id="memberSearchInput"
               class="form-control-native"
-              placeholder="No. HP / Kode Member (0812... / KK-MBR-...)"
+              placeholder="No. HP / Kode Member..."
               aria-label="Nomor HP atau Kode Member"
               onkeydown="if (event.key === 'Enter') { event.preventDefault(); lookupMember(); }"
             >
@@ -391,14 +401,6 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
         <div class="calc-breakdown-row" id="cartDiscountRow" style="display:none;">
           <span style="color:var(--color-success);">Diskon Voucher (<span id="cartDiscountCode">-</span>)</span>
           <span id="cartDiscountAmount" style="color:var(--color-success); font-weight:700;">-Rp 0</span>
-        </div>
-        <div class="calc-breakdown-row">
-          <span>Total HPP (Est. Biaya Bahan)</span>
-          <span id="cartTotalHpp" style="color:var(--color-danger); font-weight:700;">Rp 0</span>
-        </div>
-        <div class="calc-breakdown-row">
-          <span>Estimasi Margin Laba</span>
-          <span id="cartEstimatedMargin" style="color:var(--color-success); font-weight:700;">Rp 0 (0%)</span>
         </div>
 
         <div class="calc-breakdown-row total-row">
@@ -504,12 +506,6 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
             </div>
           </div>
           <hr class="receipt-divider">
-          <div style="display:flex; justify-content:space-between; color:#666; font-size:10px;">
-            <span>Total HPP Bahan :</span> <span id="receiptTotalHpp">Rp 0</span>
-          </div>
-          <div style="display:flex; justify-content:space-between; color:#666; font-size:10px;">
-            <span>Laba Kotor :</span> <span id="receiptGrossProfit">Rp 0</span>
-          </div>
           <div style="text-align:center; margin-top:12px; font-size:11px;">
             Terima Kasih atas Kunjungan Anda!<br>
             <em>Kopi Nikmat, Transaksi Halal Berkah</em>
@@ -747,7 +743,7 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
       }
     }
   </script>
-  <script src="public/app.js"></script>
-  <script src="public/js/pos-qris.js"></script>
+  <script src="public/app.js?v=<?= filemtime(__DIR__ . '/public/app.js') ?>"></script>
+  <script src="public/js/pos-qris.js?v=<?= filemtime(__DIR__ . '/public/js/pos-qris.js') ?>"></script>
 </body>
 </html>

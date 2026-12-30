@@ -10,14 +10,14 @@ require_once __DIR__ . '/../includes/auth.php';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $action = $_GET['action'] ?? '';
 
-$authUser = requireApiAuth(['owner', 'manajer', 'barista', 'staff_gudang']);
+$authUser = requireApiAuth(['owner', 'manajer_pusat', 'manajer', 'barista', 'staff_gudang']);
 $authRole = normalize_role((string)($authUser['role'] ?? ''));
-$isOwner = ($authRole === 'owner');
+$isOwner = in_array($authRole, ['owner', 'manajer_pusat'], true);
 $lockedOutletId = (!$isOwner && !empty($authUser['outlet_id'])) ? (int)$authUser['outlet_id'] : null;
 
 // Pengamanan seluruh request POST
 if ($method === 'POST') {
-    if (!has_role(['owner', 'manajer', 'staff_gudang'])) {
+    if (!has_role(['owner', 'manajer_pusat', 'manajer', 'staff_gudang'])) {
         http_response_code(403);
         echo json_encode([
             'error' => 'Forbidden',

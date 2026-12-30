@@ -19,6 +19,12 @@ const normalizeRole = (role) => {
   const key = String(role || '').toLowerCase().trim();
   const map = {
     owner: 'owner',
+    manajer_pusat: 'manajer_pusat',
+    central_manager: 'manajer_pusat',
+    hq_manager: 'manajer_pusat',
+    gudang_pusat: 'gudang_pusat',
+    central_warehouse: 'gudang_pusat',
+    hq_warehouse: 'gudang_pusat',
     manajer: 'manajer',
     manager: 'manajer',
     kasir: 'kasir',
@@ -32,6 +38,11 @@ const normalizeRole = (role) => {
     auditor: 'akuntan'
   };
   return map[key] || key;
+};
+
+const canViewFinancialMetrics = () => {
+  const role = currentUser ? normalizeRole(currentUser.role) : '';
+  return ['owner', 'manajer_pusat', 'manajer', 'akuntan'].includes(role);
 };
 
 const formatRupiah = (number) => {
@@ -243,7 +254,7 @@ function updateUserDisplay() {
   // RBAC permissions check
   const btnRestock = document.querySelector('[data-bs-target="#restockModal"], [data-modal-target="restockModal"]');
   if (btnRestock) {
-    if (!['owner', 'manajer', 'staff_gudang'].includes(role)) {
+    if (!['owner', 'manajer_pusat', 'manajer', 'staff_gudang'].includes(role)) {
       btnRestock.style.display = 'none';
     } else {
       btnRestock.style.display = 'inline-block';
@@ -252,7 +263,7 @@ function updateUserDisplay() {
 
   const btnCheckout = document.getElementById('btnCheckout');
   if (btnCheckout) {
-    if (!['owner', 'manajer', 'kasir'].includes(role)) {
+    if (!['owner', 'manajer_pusat', 'manajer', 'kasir'].includes(role)) {
       btnCheckout.disabled = true;
       btnCheckout.title = 'Peran Anda tidak diizinkan melakukan transaksi checkout POS';
     } else {
@@ -288,11 +299,14 @@ function renderMenuGrid(products) {
 
     const iconMap = {
       'Coffee Espresso Based': '☕',
-      'Manual Brew': '🧪',
+      'Manual Brew': '🫖',
       'Non-Coffee & Mocktails': '🍹',
       'Pastry & Snacks': '🥐'
     };
     const icon = iconMap[p.category_name] || '☕';
+    const marginBadgeHtml = (canViewFinancialMetrics() && p.margin_pct !== undefined && p.margin_pct !== null)
+      ? `<span class="menu-card__margin-badge" title="Estimasi Margin Laba Kotor">+${p.margin_pct}%</span>`
+      : '';
 
     card.innerHTML = `
       <div class="menu-card__visual">
@@ -308,7 +322,7 @@ function renderMenuGrid(products) {
         <div class="menu-card__footer">
           <div class="menu-card__price-row">
             <span class="menu-card__price">${formatRupiah(p.price)}</span>
-            <span class="menu-card__margin-badge" title="Estimasi Margin Laba Kotor">+${p.margin_pct}%</span>
+            ${marginBadgeHtml}
           </div>
           <button class="btn-add-item" onclick="event.stopPropagation(); addToCart(${p.id})">
             + Tambah
@@ -393,7 +407,7 @@ function getCartTotals() {
 
   cart.forEach(item => {
     subtotal += Number(item.product.price) * item.quantity;
-    totalHpp += Number(item.product.dynamic_hpp) * item.quantity;
+    totalHpp += (Number(item.product.dynamic_hpp) || 0) * item.quantity;
   });
 
   let discount = 0;
@@ -658,12 +672,15 @@ function renderCart() {
   listEl.innerHTML = '';
   cart.forEach(item => {
     const subtotal = item.product.price * item.quantity;
+    const hppSuffix = (canViewFinancialMetrics() && item.product.dynamic_hpp !== undefined && item.product.dynamic_hpp !== null)
+      ? ` &bull; HPP: ${formatRupiah(item.product.dynamic_hpp)}`
+      : '';
     const row = document.createElement('div');
     row.className = 'cart-item-row';
     row.innerHTML = `
       <div class="cart-item-info">
         <div class="title">${escapeHtmlText(item.product.name)}</div>
-        <div class="sub">${formatRupiah(item.product.price)} &bull; HPP: ${formatRupiah(item.product.dynamic_hpp)}</div>
+        <div class="sub">${formatRupiah(item.product.price)}${hppSuffix}</div>
       </div>
       <div class="cart-item-stepper">
         <button class="stepper-btn" onclick="updateCartQty(${item.product.id}, -1)">&minus;</button>
@@ -900,10 +917,10 @@ function showReceiptModal(data) {
   }
 
   const hppEl = document.getElementById('receiptTotalHpp');
-  if (hppEl) hppEl.textContent = formatRupiah(data.total_hpp);
+  if (hppEl && data.total_hpp !== undefined && data.total_hpp !== null) hppEl.textContent = formatRupiah(data.total_hpp);
 
   const profitEl = document.getElementById('receiptGrossProfit');
-  if (profitEl) profitEl.textContent = formatRupiah(data.gross_profit);
+  if (profitEl && data.gross_profit !== undefined && data.gross_profit !== null) profitEl.textContent = formatRupiah(data.gross_profit);
 
   openModal('receiptModal');
 }
@@ -1008,17 +1025,27 @@ function renderRecipeTable(products) {
   if (!tbody) return;
   tbody.innerHTML = '';
 
-  const isManagerOrOwner = currentUser && ['owner', 'manajer'].includes(normalizeRole(currentUser.role));
+  const isManagerOrOwner = currentUser && ['owner', 'manajer_pusat', 'manajer'].includes(normalizeRole(currentUser.role));
+
+  const showFinancials = canViewFinancialMetrics();
 
   products.forEach(p => {
+    const hasFinancialData = showFinancials && p.dynamic_hpp !== undefined && p.dynamic_hpp !== null;
+    const hppCellHtml = hasFinancialData
+      ? `<td style="font-weight:700; color:var(--color-danger);">${formatRupiah(p.dynamic_hpp)}</td>`
+      : `<td><span style="color:var(--color-text-muted);">Terbatas (RBAC)</span></td>`;
+    const marginCellHtml = hasFinancialData
+      ? `<td><span class="menu-card__margin-badge">+${formatRupiah(p.gross_margin)} (${p.margin_pct}%)</span></td>`
+      : `<td><span style="color:var(--color-text-muted);">Terbatas (RBAC)</span></td>`;
+
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td><code>${p.code}</code></td>
       <td style="font-weight:700;">${p.name}</td>
       <td><span class="status-pill">${p.category_name || '-'}</span></td>
       <td style="font-weight:700; color:var(--color-primary);">${formatRupiah(p.price)}</td>
-      <td style="font-weight:700; color:var(--color-danger);">${formatRupiah(p.dynamic_hpp)}</td>
-      <td><span class="menu-card__margin-badge">+${formatRupiah(p.gross_margin)} (${p.margin_pct}%)</span></td>
+      ${hppCellHtml}
+      ${marginCellHtml}
       <td>
         <div style="display:flex; gap:6px; align-items:center;">
           <button class="filter-pill" style="padding:4px 10px;" onclick="showRecipeDetail(${p.id})" title="Lihat Takaran BOM">
@@ -1320,8 +1347,8 @@ async function loadInventory() {
     if (tbody) {
       tbody.innerHTML = '';
       const role = currentUser ? normalizeRole(currentUser.role) : '';
-      const isWarehouseOrManager = ['owner', 'manajer', 'staff_gudang'].includes(role);
-      const isManagerOrOwner = ['owner', 'manajer'].includes(role);
+      const isWarehouseOrManager = ['owner', 'manajer_pusat', 'manajer', 'staff_gudang'].includes(role);
+      const isManagerOrOwner = ['owner', 'manajer_pusat', 'manajer'].includes(role);
 
       allIngredients.forEach(ing => {
         const isCritical = parseInt(ing.is_critical, 10) === 1;

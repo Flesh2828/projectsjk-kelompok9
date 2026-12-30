@@ -10,12 +10,12 @@ require_once __DIR__ . '/forecast.php';
 function kk_ex_allowed(string $role, string $type): bool
 {
     if ($type === 'receipt') {
-        return in_array($role, ['owner', 'akuntan', 'manajer', 'kasir', 'barista'], true);
+        return in_array($role, ['owner', 'manajer_pusat', 'akuntan', 'manajer', 'kasir', 'barista'], true);
     }
     if ($role === 'staff_gudang') {
         return $type === 'inventory';
     }
-    if (in_array($role, ['owner', 'akuntan', 'manajer'], true)) {
+    if (in_array($role, ['owner', 'manajer_pusat', 'akuntan', 'manajer'], true)) {
         return in_array($type, ['sales_pl', 'transactions', 'inventory', 'recipes_hpp', 'forecast'], true);
     }
     return false;
@@ -75,6 +75,8 @@ function kk_ex_sales(PDO $db, array $scope, array $range): array
     if ($scope['mode'] === 'one') {
         $branchSql .= ' AND o.id = ?';
         $branchParams[] = (int)$scope['outlet_id'];
+    } elseif (hasOutletTypeColumn($db)) {
+        $branchSql .= " AND o.type = 'cabang'";
     }
     $branchSql .= ' GROUP BY o.id, o.name ORDER BY o.name ASC';
     $branchStmt = $db->prepare($branchSql);
@@ -811,7 +813,7 @@ function kk_ex_receipt(PDO $db, array $user, string $role): void
     if (!$tx) {
         kk_fr_fail(404, 'Transaksi tidak ditemukan atau Anda tidak memiliki akses ke cabang tersebut.');
     }
-    if (!in_array($role, ['owner', 'akuntan'], true)) {
+    if (!in_array($role, ['owner', 'manajer_pusat', 'akuntan'], true)) {
         $ownOutlet = (int)($user['outlet_id'] ?? 0);
         if ($ownOutlet <= 0 || $ownOutlet !== (int)$tx['outlet_id']) {
             kk_fr_fail(404, 'Transaksi tidak ditemukan atau Anda tidak memiliki akses ke cabang tersebut.');

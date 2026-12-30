@@ -5,13 +5,14 @@
  * Pure Semantic HTML5 & CSS3
  */
 require_once __DIR__ . '/includes/auth.php';
-require_role(['owner', 'manajer', 'akuntan'], 'index.php');
+require_role(['owner', 'manajer_pusat', 'manajer', 'akuntan'], 'index.php');
 $currentUser = current_user();
-$isCrossOutlet = has_role(['owner', 'akuntan']);
+$isCrossOutlet = has_role(['owner', 'manajer_pusat', 'akuntan']);
 $userOutletId = !empty($currentUser['outlet_id']) ? (int)$currentUser['outlet_id'] : null;
 
 $db = getDb();
-$stmtOutlets = $db->query('SELECT * FROM outlets WHERE is_active = 1 ORDER BY id ASC');
+$typeFilter = hasOutletTypeColumn($db) ? " AND type = 'cabang'" : '';
+$stmtOutlets = $db->query("SELECT * FROM outlets WHERE is_active = 1{$typeFilter} ORDER BY id ASC");
 $outlets = $stmtOutlets->fetchAll();
 ?>
 <!DOCTYPE html>

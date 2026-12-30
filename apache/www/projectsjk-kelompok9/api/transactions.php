@@ -18,14 +18,14 @@ if (!is_logged_in()) {
     exit;
 }
 
-if (!has_role(['kasir', 'barista', 'manajer', 'owner', 'akuntan'])) {
+if (!has_role(['kasir', 'barista', 'manajer', 'manajer_pusat', 'owner', 'akuntan'])) {
     http_response_code(403);
     echo json_encode(['error' => 'Forbidden: Peran Anda tidak memiliki izin melihat riwayat transaksi.']);
     exit;
 }
 
 $user = current_user();
-$isGlobalRole = has_role(['owner', 'akuntan']);
+$isGlobalRole = has_role(['owner', 'manajer_pusat', 'akuntan']);
 $userOutletId = isset($user['outlet_id']) ? (int)$user['outlet_id'] : 0;
 
 if (!$isGlobalRole && $userOutletId <= 0) {
@@ -192,6 +192,8 @@ if ($action === 'detail') {
         exit;
     }
 
+    $canViewHpp = has_role(['owner', 'manajer_pusat', 'manajer', 'akuntan']);
+
     $stmtItems = $db->prepare('
         SELECT
             ti.id,
@@ -209,25 +211,28 @@ if ($action === 'detail') {
         ORDER BY ti.id ASC
     ');
     $stmtItems->execute([(int)$tx['id']]);
-    $items = array_map(static function (array $it): array {
-        return [
+    $items = array_map(static function (array $it) use ($canViewHpp): array {
+        $row = [
             'id' => (int)$it['id'],
             'product_id' => (int)$it['product_id'],
             'code' => (string)$it['code'],
             'name' => (string)$it['name'],
             'quantity' => (int)$it['quantity'],
             'unit_price' => (float)$it['unit_price'],
-            'unit_hpp' => (float)$it['unit_hpp'],
             'subtotal' => (float)$it['subtotal'],
-            'subtotal_hpp' => (float)$it['subtotal_hpp'],
         ];
+        if ($canViewHpp) {
+            $row['unit_hpp'] = (float)$it['unit_hpp'];
+            $row['subtotal_hpp'] = (float)$it['subtotal_hpp'];
+        }
+        return $row;
     }, $stmtItems->fetchAll());
 
     $total = (float)$tx['total_amount'];
     $discount = (float)$tx['discount_amount'];
     $hpp = (float)$tx['total_hpp'];
 
-    echo json_encode([
+    $detailPayload = [
         'id' => (int)$tx['id'],
         'transaction_id' => (int)$tx['id'],
         'invoice_no' => (string)$tx['invoice_no'],
@@ -252,14 +257,17 @@ if ($action === 'detail') {
         'discount_amount' => $discount,
         'points_earned' => (int)$tx['points_earned'],
         'total_amount' => $total,
-        'total_hpp' => $hpp,
-        'gross_profit' => $total - $hpp,
         'cash_given' => (float)$tx['cash_given'],
         'change_due' => (float)$tx['change_due'],
         'created_at' => (string)$tx['created_at'],
         'items' => $items,
         'schema_has_qris_columns' => $schema['has_payment_status'] && $schema['has_qris_reference'],
-    ]);
+    ];
+    if ($canViewHpp) {
+        $detailPayload['total_hpp'] = $hpp;
+        $detailPayload['gross_profit'] = $total - $hpp;
+    }
+    echo json_encode($detailPayload);
     exit;
 }
 

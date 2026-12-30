@@ -3,8 +3,8 @@
  * Autentikasi & RBAC (Role-Based Access Control) - F01
  * PRD KopiKita Kelompok 9 (Three Musketeers)
  *
- * Mendukung 6 stakeholder:
- * owner, manajer, kasir, barista, staff_gudang, akuntan
+ * Mendukung 8 stakeholder (termasuk lapisan Kantor & Gudang Pusat):
+ * owner, manajer_pusat, gudang_pusat, manajer, kasir, barista, staff_gudang, akuntan
  * (beserta kompatibilitas alias role bahasa Inggris pada skema lama:
  * manager, cashier, warehouse, accountant).
  */
@@ -30,6 +30,8 @@ function normalize_role(string $role): string {
     $key = strtolower(trim($role));
     return match ($key) {
         'owner' => 'owner',
+        'manajer_pusat', 'central_manager', 'hq_manager' => 'manajer_pusat',
+        'gudang_pusat', 'central_warehouse', 'hq_warehouse' => 'gudang_pusat',
         'manajer', 'manager' => 'manajer',
         'kasir', 'cashier' => 'kasir',
         'barista' => 'barista',
@@ -47,34 +49,110 @@ function get_rbac_matrix(): array {
         'owner' => [
             'label' => 'Owner',
             'home' => 'dashboard.php',
-            'pages' => ['dashboard.php', 'transactions.php', 'recipes.php', 'inventory.php'],
+            'pages' => ['dashboard.php', 'central.php', 'transactions.php', 'recipes.php', 'inventory.php', 'shifts.php', 'audit.php', 'forecast_reports.php'],
+        ],
+        'manajer_pusat' => [
+            'label' => 'Manajer Pusat',
+            'home' => 'central.php',
+            'pages' => ['central.php', 'dashboard.php', 'transactions.php', 'inventory.php', 'recipes.php', 'shifts.php', 'audit.php', 'forecast_reports.php'],
+        ],
+        'gudang_pusat' => [
+            'label' => 'Gudang Pusat',
+            'home' => 'central.php',
+            'pages' => ['central.php'],
         ],
         'manajer' => [
             'label' => 'Manajer Outlet',
             'home' => 'dashboard.php',
-            'pages' => ['dashboard.php', 'transactions.php', 'recipes.php', 'inventory.php'],
+            'pages' => ['dashboard.php', 'central.php', 'transactions.php', 'recipes.php', 'inventory.php', 'shifts.php', 'audit.php', 'forecast_reports.php'],
         ],
         'kasir' => [
             'label' => 'Kasir',
             'home' => 'pos.php',
-            'pages' => ['pos.php', 'transactions.php'],
+            'pages' => ['pos.php', 'transactions.php', 'shifts.php'],
         ],
         'barista' => [
             'label' => 'Barista',
             'home' => 'pos.php',
-            'pages' => ['pos.php', 'transactions.php', 'recipes.php', 'inventory.php'],
+            'pages' => ['pos.php', 'transactions.php', 'recipes.php', 'inventory.php', 'shifts.php'],
         ],
         'staff_gudang' => [
             'label' => 'Staf Gudang',
             'home' => 'inventory.php',
-            'pages' => ['inventory.php'],
+            'pages' => ['inventory.php', 'central.php', 'shifts.php', 'audit.php', 'forecast_reports.php'],
         ],
         'akuntan' => [
             'label' => 'Akuntan',
             'home' => 'dashboard.php',
-            'pages' => ['dashboard.php', 'transactions.php'],
+            'pages' => ['dashboard.php', 'central.php', 'transactions.php', 'shifts.php', 'audit.php', 'forecast_reports.php'],
         ],
     ];
+}
+
+/**
+ * Cek apakah user memiliki peran operasional Pusat / Head Office.
+ */
+function isCentralRole(?array $user = null): bool {
+    $user = $user ?? current_user();
+    if (!$user || empty($user['role'])) {
+        return false;
+    }
+    return in_array(normalize_role((string)$user['role']), ['owner', 'manajer_pusat', 'gudang_pusat'], true);
+}
+
+/**
+ * Cek apakah user memiliki akses baca lintas seluruh cabang.
+ */
+function isCrossOutletRole(?array $user = null): bool {
+    $user = $user ?? current_user();
+    if (!$user || empty($user['role'])) {
+        return false;
+    }
+    return in_array(normalize_role((string)$user['role']), ['owner', 'manajer_pusat', 'akuntan'], true);
+}
+
+/**
+ * Deteksi apakah migrasi 03_central_hq.sql sudah menambahkan kolom outlets.type.
+ */
+function hasOutletTypeColumn(?PDO $db = null): bool {
+    static $cached = null;
+    if ($cached !== null) {
+        return $cached;
+    }
+    try {
+        $pdo = $db ?? getDb();
+        $stmt = $pdo->query("
+            SELECT 1
+            FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME = 'outlets'
+              AND COLUMN_NAME = 'type'
+            LIMIT 1
+        ");
+        $cached = (bool)$stmt->fetchColumn();
+    } catch (Throwable $e) {
+        error_log('[KopiKita Auth] Gagal memeriksa kolom outlets.type: ' . $e->getMessage());
+        $cached = false;
+    }
+    return $cached;
+}
+
+/**
+ * Ambil ID outlet bertipe 'pusat' (KopiKita HQ) bila tersedia.
+ */
+function getHqOutletId(?PDO $db = null): ?int {
+    try {
+        $pdo = $db ?? getDb();
+        if (!hasOutletTypeColumn($pdo)) {
+            return null;
+        }
+        $stmt = $pdo->query("SELECT id FROM outlets WHERE type = 'pusat' AND is_active = 1 ORDER BY id ASC LIMIT 1");
+        $id = $stmt->fetchColumn();
+        return $id !== false ? (int)$id : null;
+    } catch (Throwable $e) {
+        error_log('[KopiKita Auth] Gagal mengambil ID HQ outlet: ' . $e->getMessage());
+        return null;
+    }
 }
 
 /**
@@ -174,7 +252,7 @@ function require_role(array|string $roles, string $redirect = 'index.php'): void
 
     $user = current_user();
     $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
-    $managedPages = ['dashboard.php', 'pos.php', 'recipes.php', 'inventory.php', 'transactions.php'];
+    $managedPages = ['dashboard.php', 'central.php', 'pos.php', 'recipes.php', 'inventory.php', 'transactions.php', 'shifts.php', 'audit.php', 'forecast_reports.php'];
 
     $allowedByRoleArg = has_role($roles);
     $allowedByPageMatrix = !in_array($currentPage, $managedPages, true) || can_access_page($currentPage, $user);
@@ -257,9 +335,18 @@ function login_user(string $username, string $password): bool|array {
     $user['role_canonical'] = $canonicalRole;
     $user['role_label'] = get_role_label($canonicalRole);
 
-    if (in_array($canonicalRole, ['owner', 'akuntan'], true)) {
+    if ($canonicalRole === 'owner') {
         $user['outlet_id'] = null;
-        $user['outlet_name'] = 'Semua Cabang (Pusat)';
+        $user['outlet_name'] = 'Owner (Semua Cabang)';
+    } elseif ($canonicalRole === 'akuntan') {
+        $user['outlet_id'] = null;
+        $user['outlet_name'] = 'Akuntan (Semua Cabang)';
+    } elseif ($canonicalRole === 'manajer_pusat') {
+        $user['outlet_id'] = null;
+        $user['outlet_name'] = 'KopiKita HQ (Pusat)';
+    } elseif ($canonicalRole === 'gudang_pusat') {
+        $user['outlet_id'] = $user['outlet_id'] !== null ? (int)$user['outlet_id'] : getHqOutletId($db);
+        $user['outlet_name'] = !empty($user['outlet_name']) ? (string)$user['outlet_name'] : 'KopiKita HQ (Pusat)';
     } else {
         $user['outlet_id'] = $user['outlet_id'] !== null ? (int)$user['outlet_id'] : null;
         if (empty($user['outlet_name'])) {

@@ -5,17 +5,18 @@
  * Pure Semantic HTML5 & CSS3
  */
 require_once __DIR__ . '/includes/auth.php';
-require_role(['owner', 'manajer', 'barista', 'staff_gudang'], 'index.php');
+require_role(['owner', 'manajer_pusat', 'manajer', 'barista', 'staff_gudang'], 'index.php');
 $currentUser = current_user();
-$isOwner = has_role(['owner']);
+$isOwner = has_role(['owner', 'manajer_pusat']);
 $userOutletId = !empty($currentUser['outlet_id']) ? (int)$currentUser['outlet_id'] : null;
 
 $db = getDb();
 $stmtOutlets = $db->query('SELECT * FROM outlets WHERE is_active = 1 ORDER BY id ASC');
 $outlets = $stmtOutlets->fetchAll();
 
-$isWarehouseOrManager = has_role(['owner', 'manajer', 'staff_gudang']);
-$isManagerOrOwner = has_role(['owner', 'manajer']);
+$isWarehouseOrManager = has_role(['owner', 'manajer_pusat', 'manajer', 'staff_gudang']);
+$isManagerOrOwner = has_role(['owner', 'manajer_pusat', 'manajer']);
+$isBranchRestockRole = has_role(['manajer', 'staff_gudang']);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -62,6 +63,11 @@ $isManagerOrOwner = has_role(['owner', 'manajer']);
         </div>
 
         <?php if ($isWarehouseOrManager): ?>
+          <?php if ($isBranchRestockRole): ?>
+            <a href="central.php?tab=transfers" class="filter-pill" style="padding:7px 14px; font-size:12px; color:var(--color-info); border-color:var(--color-info-border); background:var(--color-info-bg); font-weight:700;">
+              🚚 Request Restok ke Pusat
+            </a>
+          <?php endif; ?>
           <button class="btn-checkout-primary" style="padding:7px 14px; font-size:12px;" onclick="openModal('createIngredientModal')">
             ➕ Tambah Bahan Baku
           </button>

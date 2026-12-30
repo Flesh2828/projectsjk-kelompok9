@@ -122,7 +122,7 @@ function kk_fr_outlet_name(PDO $db, int $outletId): ?string
 function kk_fr_scope(PDO $db, array $user, mixed $requested): array
 {
     $role = kk_fr_role($user);
-    $global = in_array($role, ['owner', 'akuntan'], true);
+    $global = in_array($role, ['owner', 'manajer_pusat', 'akuntan'], true);
 
     if (!$global) {
         $outletId = (int)($user['outlet_id'] ?? 0);
@@ -214,6 +214,8 @@ function kk_fr_restock_plan(PDO $db, array $scope, array $window, int $targetDay
     if ($scope['mode'] === 'one') {
         $stockSql .= ' AND o.id = ?';
         $stockParams[] = (int)$scope['outlet_id'];
+    } elseif (hasOutletTypeColumn($db)) {
+        $stockSql .= " AND o.type = 'cabang'";
     }
     $stockSql .= ' ORDER BY o.name ASC, i.name ASC';
     $stockStmt = $db->prepare($stockSql);
@@ -528,7 +530,7 @@ function kk_fr_handle_forecast_request(): void
 
     $user = requireApiAuth([]);
     $role = kk_fr_role($user);
-    if (!in_array($role, ['owner', 'akuntan', 'manajer', 'staff_gudang'], true)) {
+    if (!in_array($role, ['owner', 'manajer_pusat', 'akuntan', 'manajer', 'staff_gudang'], true)) {
         kk_fr_fail(403, 'Forbidden: Kasir dan barista tidak memiliki akses prediksi bahan baku.');
     }
 

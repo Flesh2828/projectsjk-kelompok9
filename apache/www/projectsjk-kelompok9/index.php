@@ -301,7 +301,7 @@ $rbacRoles = get_rbac_matrix();
       </div>
 
       <div class="role-summary-box">
-        <div class="role-summary-title">6 Peran Stakeholder Terdaftar (RBAC Ketat)</div>
+        <div class="role-summary-title"><?= count($rbacRoles) ?> Peran Stakeholder Terdaftar (RBAC Ketat)</div>
         <div class="role-chip-grid">
           <?php foreach ($rbacRoles as $roleKey => $meta): ?>
             <span class="role-info-chip"><?= htmlspecialchars($meta['label'], ENT_QUOTES, 'UTF-8') ?></span>
@@ -315,7 +315,7 @@ $rbacRoles = get_rbac_matrix();
       <div class="role-summary-box" style="margin-top:12px;">
         <div class="role-summary-title">Akun Pengujian Multi-Outlet (Password: <code style="color:#fff;">password123</code>)</div>
         <div style="font-size:11px; color:var(--color-accent-sand); line-height:1.55;">
-          <div><strong style="color:#fff;">Pusat:</strong> <code>owner</code>, <code>akuntan</code></div>
+          <div><strong style="color:#fff;">Pusat (HQ):</strong> <code>owner</code>, <code>manajer_pusat</code>, <code>gudang_pusat</code>, <code>akuntan</code></div>
           <div><strong style="color:#fff;">Kaliurang (1):</strong> <code>manajer_kaliurang</code>, <code>kasir_kaliurang</code>, <code>barista_kaliurang</code>, <code>gudang_kaliurang</code></div>
           <div><strong style="color:#fff;">Gejayan (2):</strong> <code>manajer_gejayan</code>, <code>kasir_gejayan</code>, <code>barista_gejayan</code>, <code>gudang_gejayan</code></div>
           <div><strong style="color:#fff;">Malioboro (3):</strong> <code>manajer_malioboro</code>, <code>kasir_malioboro</code>, <code>barista_malioboro</code>, <code>gudang_malioboro</code></div>

@@ -7,12 +7,12 @@
  * - staff_gudang            : ditolak & diarahkan ke inventory.php.
  */
 require_once __DIR__ . '/includes/auth.php';
-require_role(['kasir', 'barista', 'manajer', 'owner', 'akuntan'], 'index.php');
+require_role(['kasir', 'barista', 'manajer', 'manajer_pusat', 'owner', 'akuntan'], 'index.php');
 
 $currentUser = current_user();
 $canonicalRole = normalize_role((string)$currentUser['role']);
 $roleLabel = get_role_label($canonicalRole);
-$isGlobalRole = has_role(['owner', 'akuntan']);
+$isGlobalRole = has_role(['owner', 'manajer_pusat', 'akuntan']);
 $userOutletId = isset($currentUser['outlet_id']) ? (int)$currentUser['outlet_id'] : 0;
 
 $db = getDb();
@@ -20,7 +20,8 @@ $outlets = [];
 $activeOutletName = 'Semua Cabang (Konsolidasi)';
 
 if ($isGlobalRole) {
-    $stmtOutlets = $db->query('SELECT id, code, name FROM outlets WHERE is_active = 1 ORDER BY id ASC');
+    $typeFilter = hasOutletTypeColumn($db) ? " AND type = 'cabang'" : '';
+    $stmtOutlets = $db->query("SELECT id, code, name FROM outlets WHERE is_active = 1{$typeFilter} ORDER BY id ASC");
     $outlets = $stmtOutlets->fetchAll();
 } else {
     if ($userOutletId <= 0) {

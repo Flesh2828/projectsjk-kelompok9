@@ -21,8 +21,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         exit;
     }
 
-    // Batasi perubahan produk hanya untuk owner dan manager
-    if (!has_role(['owner', 'manager'])) {
+    // Batasi perubahan produk hanya untuk owner, manajer pusat, dan manager
+    if (!has_role(['owner', 'manajer_pusat', 'manager'])) {
         http_response_code(403);
         echo json_encode([
             'error' => 'Forbidden',
@@ -347,16 +347,20 @@ $stmt = $db->prepare('
 $stmt->execute();
 $products = $stmt->fetchAll();
 
+$canViewHpp = is_logged_in() && has_role(['owner', 'manajer_pusat', 'manajer', 'akuntan']);
+
 $result = [];
 foreach ($products as $p) {
-    $dynamicHpp = calculateProductHpp((int)$p['id'], $db);
-    $price = (float)$p['price'];
-    $grossMargin = $price - $dynamicHpp;
-    $marginPct = $price > 0 ? round(($grossMargin / $price) * 100, 1) : 0;
+    if ($canViewHpp) {
+        $dynamicHpp = calculateProductHpp((int)$p['id'], $db);
+        $price = (float)$p['price'];
+        $grossMargin = $price - $dynamicHpp;
+        $marginPct = $price > 0 ? round(($grossMargin / $price) * 100, 1) : 0;
 
-    $p['dynamic_hpp'] = $dynamicHpp;
-    $p['gross_margin'] = $grossMargin;
-    $p['margin_pct'] = $marginPct;
+        $p['dynamic_hpp'] = $dynamicHpp;
+        $p['gross_margin'] = $grossMargin;
+        $p['margin_pct'] = $marginPct;
+    }
     $result[] = $p;
 }
 

@@ -4,17 +4,18 @@
  * Halaman baru. Tautan navbar diserahkan ke PM (file navbar tidak diubah).
  */
 require_once __DIR__ . '/includes/auth.php';
-require_role(['owner', 'manajer', 'akuntan', 'staff_gudang'], 'index.php');
+require_role(['owner', 'manajer_pusat', 'manajer', 'akuntan', 'staff_gudang'], 'index.php');
 
 $currentUser = current_user();
 $role = normalize_role((string)($currentUser['role'] ?? ''));
-$isGlobal = in_array($role, ['owner', 'akuntan'], true);
+$isGlobal = in_array($role, ['owner', 'manajer_pusat', 'akuntan'], true);
 $isWarehouse = $role === 'staff_gudang';
 $userOutletId = !empty($currentUser['outlet_id']) ? (int)$currentUser['outlet_id'] : 0;
 $serverToday = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
 
 $db = getDb();
-$outletStmt = $db->query('SELECT id, name FROM outlets WHERE is_active = 1 ORDER BY id ASC');
+$typeFilter = hasOutletTypeColumn($db) ? " AND type = 'cabang'" : '';
+$outletStmt = $db->query("SELECT id, name FROM outlets WHERE is_active = 1{$typeFilter} ORDER BY id ASC");
 $outlets = $outletStmt->fetchAll();
 
 $reportCards = [

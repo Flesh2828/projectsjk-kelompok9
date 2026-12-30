@@ -6,7 +6,7 @@
  */
 require_once __DIR__ . '/includes/auth.php';
 init_default_session();
-require_role(['owner', 'manager', 'barista', 'accountant'], 'index.php');
+require_role(['owner', 'manajer_pusat', 'manager', 'barista', 'accountant'], 'index.php');
 $currentUser = current_user();
 
 $db = getDb();
@@ -16,7 +16,7 @@ $categories = $stmtCats->fetchAll();
 $stmtIngs = $db->query('SELECT * FROM ingredients ORDER BY name ASC');
 $ingredients = $stmtIngs->fetchAll();
 
-$isManagerOrOwner = in_array($currentUser['role'], ['owner', 'manager']);
+$isManagerOrOwner = has_role(['owner', 'manajer_pusat', 'manajer']);
 ?>
 <!DOCTYPE html>
 <html lang="id">

@@ -632,6 +632,16 @@ try {
 
     $durationMs = (int)round((microtime(true) - $startTime) * 1000);
 
+    $publicItems = array_map(static function (array $pi): array {
+        return [
+            'product_id' => $pi['product_id'],
+            'name' => $pi['name'],
+            'quantity' => $pi['quantity'],
+            'unit_price' => $pi['unit_price'],
+            'subtotal' => $pi['subtotal'],
+        ];
+    }, $preparedItems);
+
     echo json_encode([
         'message' => 'Transaksi berhasil disimpan dan stok otomatis terpotong!',
         'invoice_no' => $invoiceNo,
@@ -645,8 +655,6 @@ try {
         'subtotal_amount' => $subtotalAmount,
         'discount_amount' => $discountAmount,
         'total_amount' => $finalTotal,
-        'total_hpp' => $totalHpp,
-        'gross_profit' => $finalTotal - $totalHpp,
         'cash_given' => $effectiveCashGiven,
         'change_due' => $changeDue,
         'payment_method' => $paymentMethod,
@@ -658,7 +666,7 @@ try {
         'voucher_code' => $appliedVoucherCode,
         'points_earned' => $pointsEarned,
         'new_points_balance' => $newPointsBalance,
-        'items' => $preparedItems,
+        'items' => $publicItems,
         'response_duration_ms' => $durationMs,
         'critical_alerts' => $criticalAlerts
     ]);

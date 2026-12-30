@@ -7,7 +7,7 @@ require_once __DIR__ . '/includes/auth.php';
 init_default_session();
 
 require_role(
-    ['owner', 'manager', 'accountant', 'warehouse'],
+    ['owner', 'manajer_pusat', 'manager', 'accountant', 'warehouse'],
     'index.php'
 );
 
@@ -19,7 +19,7 @@ $outlets = $db->query(
     'SELECT id, name FROM outlets WHERE is_active = 1 ORDER BY id ASC'
 )->fetchAll(PDO::FETCH_ASSOC);
 
-$isOwner = $userRole === 'owner';
+$isOwner = in_array($userRole, ['owner', 'manajer_pusat'], true);
 $isManager = $userRole === 'manajer';
 $isAccountant = $userRole === 'akuntan';
 $isWarehouse = $userRole === 'staff_gudang';

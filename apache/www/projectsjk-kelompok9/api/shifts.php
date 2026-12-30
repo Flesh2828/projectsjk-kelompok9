@@ -3,7 +3,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../includes/auth.php';
 
-$user = requireApiAuth(['owner', 'manager', 'accountant', 'cashier', 'barista', 'warehouse']);
+$user = requireApiAuth(['owner', 'manajer_pusat', 'manager', 'accountant', 'cashier', 'barista', 'warehouse']);
 $db = getDb();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $action = $_GET['action'] ?? '';
@@ -76,7 +76,7 @@ function shiftsResolveOutlet(PDO $db, array $user, $requestedOutlet): ?int
     $role = normalize_role((string) ($user['role'] ?? ''));
     $sessionOutlet = shiftsPositiveInt($user['outlet_id'] ?? null);
 
-    if (in_array($role, ['owner', 'manajer', 'akuntan'], true)) {
+    if (in_array($role, ['owner', 'manajer_pusat', 'manajer', 'akuntan'], true)) {
         if ($requestedOutlet === null || $requestedOutlet === '') {
             return null;
         }
@@ -104,8 +104,8 @@ function shiftsResolveOutlet(PDO $db, array $user, $requestedOutlet): ?int
 
 function shiftsRequireManager(array $user): void
 {
-    if (!in_array(normalize_role((string) ($user['role'] ?? '')), ['owner', 'manajer'], true)) {
-        shiftsRespond(['error' => 'Hanya owner atau manager yang dapat mengelola roster.'], 403);
+    if (!in_array(normalize_role((string) ($user['role'] ?? '')), ['owner', 'manajer_pusat', 'manajer'], true)) {
+        shiftsRespond(['error' => 'Hanya owner, manajer pusat, atau manager yang dapat mengelola roster.'], 403);
     }
 }
 
@@ -230,7 +230,7 @@ function shiftsRequireEditable(PDO $db, int $shiftId, int $outletId): array
 
 try {
     if ($method === 'GET' && $action === 'staff') {
-        if (!in_array(normalize_role((string) ($user['role'] ?? '')), ['owner', 'manajer', 'akuntan'], true)) {
+        if (!in_array(normalize_role((string) ($user['role'] ?? '')), ['owner', 'manajer_pusat', 'manajer', 'akuntan'], true)) {
             shiftsRespond(['error' => 'Anda tidak memiliki akses untuk melihat daftar staf roster.'], 403);
         }
         $outletId = shiftsResolveOutlet($db, $user, $_GET['outlet_id'] ?? null);

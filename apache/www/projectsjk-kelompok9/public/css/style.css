@@ -190,18 +190,24 @@ button, input, select, textarea {
 .top-nav-links {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   flex-wrap: nowrap;
   min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.top-nav-links::-webkit-scrollbar {
+  display: none;
 }
 
 .top-nav-link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 9px;
+  padding: 5px 8px;
   border-radius: var(--radius-full);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.2;
   font-weight: 500;
   color: var(--color-accent-sand);
@@ -382,24 +388,31 @@ button, input, select, textarea {
   }
 }
 
+@media (max-width: 1440px) {
+  .top-nav-link {
+    padding: 5px 7px;
+    font-size: 11.5px;
+  }
+}
+
 @media (max-width: 1366px) {
   .top-navbar {
     padding: 0 12px;
     gap: 8px;
   }
   .top-navbar__left {
-    gap: 10px;
+    gap: 8px;
   }
   .top-nav-links {
-    gap: 3px;
+    gap: 2px;
   }
   .top-nav-link {
-    padding: 5px 8px;
-    font-size: 12px;
+    padding: 5px 6px;
+    font-size: 11px;
   }
   .top-nav-link--logout {
     padding: 5px 9px;
-    font-size: 12px;
+    font-size: 11.5px;
   }
 }
 
@@ -438,32 +451,77 @@ button, input, select, textarea {
   position: relative;
 }
 
-/* Scoped 2-Pane Workspace for POS (pos.php): 70% Catalog / 30% Cart */
+/* Scoped single-page scroll & relaxed profile width on POS only */
+body.app-shell.pos-page {
+  height: auto;
+  min-height: 100vh;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+body.pos-page .top-navbar {
+  position: sticky;
+  top: 0;
+}
+
+body.pos-page .user-profile-badge {
+  max-width: 240px;
+}
+
+body.pos-page .user-profile-meta,
+body.pos-page .user-profile-name,
+body.pos-page .user-profile-outlet {
+  max-width: 190px;
+}
+
+@media (max-width: 1024px) {
+  body.pos-page .user-profile-badge {
+    max-width: 175px;
+  }
+  body.pos-page .user-profile-meta,
+  body.pos-page .user-profile-name,
+  body.pos-page .user-profile-outlet {
+    max-width: 125px;
+  }
+}
+
+/* Scoped 2-Pane Workspace for POS (pos.php): Fluid Catalog + Sticky Cart */
 .pos-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(320px, 3fr);
+  grid-template-columns: minmax(0, 1fr) 376px;
+  gap: 16px;
   width: 100%;
   max-width: 100%;
-  height: calc(100vh - var(--header-height));
-  min-height: 0;
-  overflow: hidden;
-  align-items: stretch;
+  height: auto;
+  min-height: calc(100vh - var(--header-height));
+  padding: 14px 16px 24px;
+  overflow: visible;
+  align-items: start;
   box-sizing: border-box;
   position: relative;
+  background-color: var(--color-bg-canvas);
 }
 
 .pos-left-catalog {
   min-width: 0;
   min-height: 0;
-  height: 100%;
-  overflow-y: auto;
+  height: auto;
+  overflow: visible;
   display: flex;
   flex-direction: column;
-  background-color: var(--color-bg-canvas);
+  background-color: transparent;
+}
+
+.pos-left-catalog .canvas-header-strip {
+  position: static;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  gap: 10px;
 }
 
 .pos-left-catalog .catalog-grid-wrap {
-  padding: 18px 20px 24px;
+  padding: 14px 0 0;
 }
 
 .pos-left-catalog .catalog-grid {
@@ -472,31 +530,116 @@ button, input, select, textarea {
   gap: 14px;
 }
 
-.pos-right-cart {
+.pos-workspace .pos-right-cart.order-ledger {
   width: 100%;
   min-width: 0;
-  min-height: 0;
-  height: 100%;
+  height: auto;
+  position: sticky;
+  top: calc(var(--header-height) + 14px);
+  max-height: calc(100vh - var(--header-height) - 28px);
   overflow-y: auto;
+  overflow-x: hidden;
   background-color: #ffffff;
-  border-left: 1px solid var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--elevation-3);
   z-index: 10;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125, 86, 45, 0.28) transparent;
+}
+
+.pos-workspace .pos-right-cart.order-ledger::-webkit-scrollbar {
+  width: 5px;
+}
+
+.pos-workspace .pos-right-cart.order-ledger::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pos-workspace .pos-right-cart.order-ledger::-webkit-scrollbar-thumb {
+  background: rgba(125, 86, 45, 0.26);
+  border-radius: var(--radius-full);
+}
+
+.pos-workspace .pos-right-cart.order-ledger::-webkit-scrollbar-thumb:hover {
+  background: rgba(125, 86, 45, 0.45);
+}
+
+.pos-right-cart .ledger-header {
+  padding: 10px 14px;
 }
 
 .pos-right-cart .cart-items-scroll {
   flex: 0 0 auto;
-  max-height: 240px;
+  max-height: 210px;
   overflow-y: auto;
+  padding: 10px 14px;
+  gap: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125, 86, 45, 0.28) transparent;
+}
+
+.pos-right-cart .cart-items-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.pos-right-cart .cart-items-scroll::-webkit-scrollbar-thumb {
+  background: rgba(125, 86, 45, 0.24);
+  border-radius: var(--radius-full);
+}
+
+.pos-right-cart .cart-empty-state {
+  height: auto;
+  padding: 20px 12px;
+  gap: 4px;
+}
+
+.pos-right-cart .cart-empty-state .icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.pos-right-cart .cart-empty-state p {
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .pos-right-cart .ledger-checkout-box {
+  padding: 12px 14px;
+  gap: 8px;
   max-height: none;
   overflow-y: visible;
   flex: 1 0 auto;
+}
+
+.pos-right-cart .calc-breakdown-row.total-row {
+  margin-top: 2px;
+  padding-top: 6px;
+}
+
+.pos-right-cart .calc-breakdown-row.total-row .total-value {
+  font-size: 18px;
+}
+
+.pos-right-cart .form-group-custom {
+  gap: 3px;
+}
+
+.pos-right-cart .form-control-native {
+  height: 32px;
+  font-size: 12.5px;
+}
+
+.pos-right-cart .payment-toggle-btn {
+  padding: 7px 8px;
+}
+
+.pos-right-cart .btn-checkout-primary {
+  padding: 10px 14px;
+  font-size: 13.5px;
 }
 
 /* --------------------------------------------------------------------------
@@ -757,40 +900,66 @@ button, input, select, textarea {
 }
 
 .menu-card__visual {
-  height: 110px;
+  height: 88px;
+  min-height: 88px;
+  flex-shrink: 0;
   background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-surface-muted) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
+  overflow: visible;
+  padding: 12px 10px 8px;
   color: var(--color-primary);
-  font-size: 38px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.menu-card__visual .icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  line-height: 1;
+  margin-top: 6px;
+  user-select: none;
 }
 
 .menu-card__visual .category-badge-pill {
   position: absolute;
-  top: 8px;
+  top: 7px;
   left: 8px;
-  background: rgba(255, 255, 255, 0.9);
+  z-index: 2;
+  max-width: calc(100% - 16px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: rgba(255, 255, 255, 0.92);
   padding: 2px 8px;
   border-radius: var(--radius-full);
   font-size: 10px;
+  line-height: 1.2;
   font-weight: 600;
   color: var(--color-text-secondary);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 .menu-card__visual .sku-code {
   position: absolute;
   bottom: 8px;
   right: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: var(--color-primary-darker);
   color: #ffffff;
-  padding: 2px 6px;
-  border-radius: var(--radius-xs);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-size: 10px;
+  line-height: 1.2;
   font-weight: 700;
+  letter-spacing: 0.2px;
 }
 
 .menu-card__body {
@@ -1310,6 +1479,9 @@ button, input, select, textarea {
 }
 
 @media (max-width: 1200px) {
+  .pos-workspace {
+    grid-template-columns: minmax(0, 1fr) 352px;
+  }
   .pos-left-catalog .catalog-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1318,18 +1490,14 @@ button, input, select, textarea {
 @media (max-width: 991px) {
   .pos-workspace {
     grid-template-columns: 1fr;
-    height: calc(100vh - var(--header-height));
-    overflow-y: auto;
+    padding: 12px;
+    gap: 14px;
     align-items: start;
   }
-  .pos-left-catalog,
-  .pos-right-cart {
-    height: auto;
+  .pos-workspace .pos-right-cart.order-ledger {
+    position: static;
+    max-height: none;
     overflow-y: visible;
-  }
-  .pos-right-cart {
-    border-left: none;
-    border-top: 1px solid var(--color-border);
   }
 }
 

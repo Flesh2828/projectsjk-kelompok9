@@ -1,14 +1,14 @@
 <?php
 require_once __DIR__ . '/includes/auth.php';
 init_default_session();
-require_role(['owner', 'manager', 'accountant', 'cashier', 'barista', 'warehouse'], 'index.php');
+require_role(['owner', 'manajer_pusat', 'manager', 'accountant', 'cashier', 'barista', 'warehouse'], 'index.php');
 
 $currentUser = current_user();
 $db = getDb();
 $outlets = $db->query('SELECT id, name FROM outlets WHERE is_active = 1 ORDER BY id ASC')->fetchAll();
 $normalizedRole = normalize_role((string) ($currentUser['role'] ?? ''));
-$canManage = in_array($normalizedRole, ['owner', 'manajer'], true);
-$canChooseOutlet = in_array($normalizedRole, ['owner', 'manajer', 'akuntan'], true);
+$canManage = in_array($normalizedRole, ['owner', 'manajer_pusat', 'manajer'], true);
+$canChooseOutlet = in_array($normalizedRole, ['owner', 'manajer_pusat', 'manajer', 'akuntan'], true);
 $canAttend = in_array($normalizedRole, ['kasir', 'barista', 'staff_gudang'], true);
 $initialOutletId = $currentUser['outlet_id'] ?? null;
 if ($canChooseOutlet && empty($initialOutletId) && !empty($outlets)) {

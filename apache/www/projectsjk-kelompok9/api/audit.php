@@ -38,7 +38,7 @@ function auditOutlet(): ?int
 
 function auditCanSeeAll(): bool
 {
-    return in_array(auditRole(), ['owner', 'akuntan'], true);
+    return in_array(auditRole(), ['owner', 'manajer_pusat', 'akuntan'], true);
 }
 
 function auditRequireOutlet(): int
@@ -100,7 +100,7 @@ function auditRequireMethod(string $expected): void
 /*
  * Kasir dan barista tidak diperbolehkan mengakses API ini.
  */
-$user = requireApiAuth(['owner', 'manajer', 'akuntan', 'staff_gudang']);
+$user = requireApiAuth(['owner', 'manajer_pusat', 'manajer', 'akuntan', 'staff_gudang']);
 
 $db = getDb();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -112,7 +112,7 @@ try {
      * GET: AUDIT LOG
      */
     if ($method === 'GET' && $action === 'logs') {
-        if (!in_array(auditRole(), ['owner', 'manajer', 'akuntan'], true)) {
+        if (!in_array(auditRole(), ['owner', 'manajer_pusat', 'manajer', 'akuntan'], true)) {
             auditResponse(403, ['error' => 'Anda tidak memiliki akses audit log.']);
         }
 
@@ -205,7 +205,7 @@ try {
      * GET: DAFTAR BAHAN DAN STOK OUTLET
      */
     if ($method === 'GET' && $action === 'ingredients') {
-        if (!in_array(auditRole(), ['owner', 'manajer', 'staff_gudang'], true)) {
+        if (!in_array(auditRole(), ['owner', 'manajer_pusat', 'manajer', 'staff_gudang'], true)) {
             auditResponse(403, ['error' => 'Akses daftar stok ditolak.']);
         }
 
@@ -245,7 +245,7 @@ $stmt = $db->prepare($sql);
      * GET: CARI TRANSAKSI BERDASARKAN NOMOR INVOICE
      */
     if ($method === 'GET' && $action === 'find_transaction') {
-        if (!in_array(auditRole(), ['owner', 'manajer'], true)) {
+        if (!in_array(auditRole(), ['owner', 'manajer_pusat', 'manajer'], true)) {
             auditResponse(403, ['error' => 'Anda tidak memiliki akses pencarian transaksi void.']);
         }
 
@@ -300,7 +300,7 @@ $stmt = $db->prepare($sql);
      * POST: VOID TRANSAKSI
      */
     if ($method === 'POST' && $action === 'void_transaction') {
-        if (!in_array(auditRole(), ['owner', 'manajer'], true)) {
+        if (!in_array(auditRole(), ['owner', 'manajer_pusat', 'manajer'], true)) {
             auditResponse(403, ['error' => 'Hanya owner dan manajer yang boleh melakukan void.']);
         }
 
@@ -554,7 +554,7 @@ $stmt = $db->prepare($sql);
      * POST: STOCK OPNAME
      */
     if ($method === 'POST' && $action === 'stock_opname') {
-        if (!in_array(auditRole(), ['owner', 'manajer', 'staff_gudang'], true)) {
+        if (!in_array(auditRole(), ['owner', 'manajer_pusat', 'manajer', 'staff_gudang'], true)) {
             auditResponse(403, ['error' => 'Anda tidak memiliki izin stock opname.']);
         }
 
