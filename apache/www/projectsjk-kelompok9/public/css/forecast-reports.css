@@ -108,6 +108,11 @@
   font-size: 13px;
 }
 
+.fr-page .native-alert[hidden],
+.fr-page .native-alert:empty {
+  display: none;
+}
+
 .fr-chart-grid,
 .fr-report-grid {
   display: grid;

@@ -360,9 +360,15 @@ $stmt = $db->prepare($sql);
         $deductions = $mutationStmt->fetchAll(PDO::FETCH_ASSOC);
 
         if (!$deductions) {
-            throw new RuntimeException(
-                "Riwayat pengurangan stok untuk transaksi {$invoice} tidak ditemukan."
-            );
+            $bomFallbackStmt = $db->prepare("
+                SELECT rb.ingredient_id, SUM(ti.quantity * rb.dosage) AS quantity
+                FROM transaction_items ti
+                INNER JOIN recipes_bom rb ON rb.menu_id = ti.menu_id
+                WHERE ti.transaction_id = ?
+                GROUP BY rb.ingredient_id
+            ");
+            $bomFallbackStmt->execute([$transactionId]);
+            $deductions = $bomFallbackStmt->fetchAll(PDO::FETCH_ASSOC);
         }
 
         $restoreMap = [];
@@ -376,6 +382,13 @@ $stmt = $db->prepare($sql);
         }
 
         foreach ($restoreMap as $ingredientId => $qty) {
+            $ensureStock = $db->prepare("
+                INSERT INTO outlet_stocks (outlet_id, ingredient_id, current_stock)
+                VALUES (?, ?, 0)
+                ON DUPLICATE KEY UPDATE id = id
+            ");
+            $ensureStock->execute([$outletId, $ingredientId]);
+
             $stockStmt = $db->prepare("
                 SELECT current_stock
                 FROM outlet_stocks
@@ -507,7 +520,8 @@ $stmt = $db->prepare($sql);
 
         $updateTransaction = $db->prepare("
             UPDATE transactions
-            SET transaction_status = 'cancelled'
+            SET transaction_status = 'cancelled',
+                payment_status = 'cancelled'
             WHERE id = ? AND transaction_status = 'completed'
         ");
         $updateTransaction->execute([$transactionId]);
@@ -523,7 +537,7 @@ $stmt = $db->prepare($sql);
             $transactionId,
             $outletId,
             $transaction,
-            ['transaction_status' => 'cancelled'],
+            ['transaction_status' => 'cancelled', 'payment_status' => 'cancelled'],
             $reason
         );
 

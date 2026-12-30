@@ -47,8 +47,8 @@ $visibleReports = $isWarehouse ? ['inventory'] : array_keys($reportCards);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KopiKita — Prediksi Bahan &amp; Pusat Ekspor</title>
-  <link rel="stylesheet" href="public/css/style.css">
-  <link rel="stylesheet" href="public/css/forecast-reports.css">
+  <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
+  <link rel="stylesheet" href="public/css/forecast-reports.css?v=<?= filemtime(__DIR__ . '/public/css/forecast-reports.css') ?>">
 </head>
 <body class="app-shell" style="overflow-y:auto;">
   <?php include __DIR__ . '/includes/navbar.php'; ?>

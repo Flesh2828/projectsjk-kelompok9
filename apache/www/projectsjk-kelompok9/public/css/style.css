@@ -129,50 +129,60 @@ button, input, select, textarea {
   background-color: var(--color-bg-canvas);
 }
 
-/* 1. TOP NAV BAR (1280x56) */
+/* 1. TOP NAV BAR (Locked Single-Row 1280px–1366px+) */
 .top-navbar {
   height: var(--header-height);
+  width: 100%;
   background-color: var(--color-primary-darker);
   color: var(--color-text-inverse);
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  padding: 0 20px;
+  gap: 10px;
+  padding: 0 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   z-index: 100;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .top-navbar__left {
   display: flex;
   align-items: center;
-  gap: 24px;
+  flex-wrap: nowrap;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .brand-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-primary) 100%);
   border-radius: var(--radius-md);
   color: #fff;
-  font-size: 18px;
+  font-size: 16px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
 }
 
 .brand-title {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 16px;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.2px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .brand-title small {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 400;
   color: var(--color-accent-sand);
 }
@@ -180,18 +190,23 @@ button, input, select, textarea {
 .top-nav-links {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .top-nav-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 4px;
+  padding: 6px 9px;
   border-radius: var(--radius-full);
-  font-size: 13px;
+  font-size: 12.5px;
+  line-height: 1.2;
   font-weight: 500;
   color: var(--color-accent-sand);
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all var(--transition-fast);
 }
 
@@ -206,23 +221,46 @@ button, input, select, textarea {
   font-weight: 600;
 }
 
+.top-nav-link--logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--color-danger-bg);
+  background: rgba(186, 26, 26, 0.28);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.top-nav-link--logout:hover {
+  background: rgba(186, 26, 26, 0.45);
+  color: #ffffff;
+}
+
 .top-navbar__right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: nowrap;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: 5px;
+  padding: 4px 8px;
   background-color: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-full);
   font-size: 11px;
   font-weight: 600;
   color: var(--color-accent-sand);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .status-pill .dot {
@@ -238,16 +276,18 @@ button, input, select, textarea {
 
 .btn-bell {
   position: relative;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: var(--radius-full);
   background-color: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #ffffff;
+  font-size: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
   transition: background var(--transition-fast);
 }
 
@@ -269,14 +309,19 @@ button, input, select, textarea {
 }
 
 .user-profile-badge {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 12px 4px 6px;
+  flex-wrap: nowrap;
+  gap: 7px;
+  max-width: 165px;
+  height: 36px;
+  padding: 4px 10px 4px 6px;
   background-color: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-full);
   cursor: pointer;
+  flex-shrink: 0;
+  overflow: hidden;
   transition: all var(--transition-fast);
 }
 
@@ -285,8 +330,8 @@ button, input, select, textarea {
 }
 
 .user-avatar-circle {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background-color: var(--color-accent);
   color: var(--color-primary-darker);
@@ -294,17 +339,164 @@ button, input, select, textarea {
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.user-profile-meta {
+  min-width: 0;
+  max-width: 118px;
+  overflow: hidden;
+}
+
+.user-profile-name {
+  display: block;
+  max-width: 118px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-profile-role {
+  font-weight: 500;
+  opacity: 0.82;
+}
+
+.user-profile-outlet {
+  display: block;
+  max-width: 118px;
+  font-size: 10px;
+  line-height: 1.15;
+  color: var(--color-accent-sand);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1536px) {
+  .brand-title small {
+    display: none;
+  }
+}
+
+@media (max-width: 1366px) {
+  .top-navbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .top-navbar__left {
+    gap: 10px;
+  }
+  .top-nav-links {
+    gap: 3px;
+  }
+  .top-nav-link {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .top-nav-link--logout {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .top-nav-links {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .top-nav-links::-webkit-scrollbar {
+    display: none;
+  }
+  .user-profile-badge {
+    max-width: 145px;
+  }
+  .user-profile-meta,
+  .user-profile-name,
+  .user-profile-outlet {
+    max-width: 98px;
+  }
+}
+
+@media (max-width: 840px) {
+  .status-pill {
+    display: none;
+  }
 }
 
 /* ==========================================================================
-   2. 3-PANE WORKSPACE
+   2. 3-PANE WORKSPACE & SCOPED 2-PANE POS WORKSPACE
    ========================================================================== */
 .workspace-3pane {
   display: flex;
   flex: 1;
   overflow: hidden;
   position: relative;
+}
+
+/* Scoped 2-Pane Workspace for POS (pos.php): 70% Catalog / 30% Cart */
+.pos-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(320px, 3fr);
+  width: 100%;
+  max-width: 100%;
+  height: calc(100vh - var(--header-height));
+  min-height: 0;
+  overflow: hidden;
+  align-items: stretch;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.pos-left-catalog {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-bg-canvas);
+}
+
+.pos-left-catalog .catalog-grid-wrap {
+  padding: 18px 20px 24px;
+}
+
+.pos-left-catalog .catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.pos-right-cart {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  background-color: #ffffff;
+  border-left: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.04);
+  z-index: 10;
+}
+
+.pos-right-cart .cart-items-scroll {
+  flex: 0 0 auto;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.pos-right-cart .ledger-checkout-box {
+  max-height: none;
+  overflow-y: visible;
+  flex: 1 0 auto;
 }
 
 /* --------------------------------------------------------------------------
@@ -1112,6 +1304,30 @@ button, input, select, textarea {
   }
   .order-ledger {
     width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+@media (max-width: 1200px) {
+  .pos-left-catalog .catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 991px) {
+  .pos-workspace {
+    grid-template-columns: 1fr;
+    height: calc(100vh - var(--header-height));
+    overflow-y: auto;
+    align-items: start;
+  }
+  .pos-left-catalog,
+  .pos-right-cart {
+    height: auto;
+    overflow-y: visible;
+  }
+  .pos-right-cart {
     border-left: none;
     border-top: 1px solid var(--color-border);
   }

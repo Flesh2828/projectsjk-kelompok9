@@ -37,8 +37,13 @@
     if (!node) {
       return;
     }
+    var cleaned = String(message || "").trim();
+    if (!cleaned) {
+      hideError(node);
+      return;
+    }
+    node.textContent = cleaned;
     node.hidden = false;
-    node.textContent = message;
   }
 
   function hideError(node) {

@@ -23,7 +23,7 @@ $isManagerOrOwner = has_role(['owner', 'manajer']);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KopiKita - Manajemen Inventori & Stok Bahan Baku (F04/F05 CRUD)</title>
-  <link rel="stylesheet" href="public/css/style.css">
+  <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
 </head>
 <body class="app-shell" style="overflow-y:auto;">
 

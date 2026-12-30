@@ -24,7 +24,7 @@ $isManagerOrOwner = in_array($currentUser['role'], ['owner', 'manager']);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KopiKita - Manajemen Menu & Resep BOM (F03 CRUD)</title>
-  <link rel="stylesheet" href="public/css/style.css">
+  <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
 </head>
 <body class="app-shell" style="overflow-y:auto;">
 

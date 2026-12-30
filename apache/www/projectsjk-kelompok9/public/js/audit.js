@@ -22,16 +22,22 @@
         })[char]);
     }
 
+    let notifyTimer = null;
+
     function notify(message, type = 'success') {
         const element = $('#auditNotification');
         if (!element) return;
 
         element.textContent = message;
-        element.className = `audit-notification ${type}`;
+        element.className = `audit-notification ${type} show`;
         element.hidden = false;
 
-        window.setTimeout(() => {
-            element.hidden = true;
+        if (notifyTimer) {
+            window.clearTimeout(notifyTimer);
+        }
+
+        notifyTimer = window.setTimeout(() => {
+            element.classList.remove('show');
         }, 4500);
     }
 
@@ -108,6 +114,17 @@
     });
     if (tabName === 'logs') loadLogs();
     if (tabName === 'opname') loadOpnames();
+    if (tabName === 'void' && !state.transaction) {
+        const resultEl = $('#auditTransactionResult');
+        const voidFormEl = $('#auditVoidForm');
+        if (resultEl) {
+            resultEl.hidden = true;
+            resultEl.innerHTML = '';
+        }
+        if (voidFormEl) {
+            voidFormEl.hidden = true;
+        }
+    }
 }
 function initializeTabs() {
         const buttons = [...document.querySelectorAll('[data-audit-tab]')];
@@ -417,17 +434,29 @@ function initializeTabs() {
         $('#auditFindTransactionForm')?.addEventListener('submit', async (event) => {
             event.preventDefault();
 
-            const invoice = $('#auditInvoice')?.value.trim();
+            const invoiceInput = $('#auditInvoice');
+            const invoice = invoiceInput?.value.trim();
             const container = $('#auditTransactionResult');
+            const voidForm = $('#auditVoidForm');
 
             if (!invoice) {
+                state.transaction = null;
+                if (container) {
+                    container.hidden = true;
+                    container.innerHTML = '';
+                }
+                if (voidForm) voidForm.hidden = true;
                 notify('Masukkan nomor invoice terlebih dahulu.', 'error');
+                invoiceInput?.focus();
                 return;
             }
 
+            state.transaction = null;
+            if (voidForm) voidForm.hidden = true;
+
             if (container) {
                 container.hidden = false;
-                container.textContent = 'Mencari transaksi...';
+                container.innerHTML = '<div class="audit-transaction-status">Mencari transaksi...</div>';
             }
 
             try {
@@ -449,8 +478,10 @@ function initializeTabs() {
                 state.transaction = transactionResult.data;
                 renderTransaction(state.transaction);
             } catch (error) {
+                if (voidForm) voidForm.hidden = true;
                 if (container) {
-                    container.textContent = error.message;
+                    container.hidden = false;
+                    container.innerHTML = `<div class="audit-transaction-alert native-alert native-alert--danger">${escapeHTML(error.message)}</div>`;
                 }
                 state.transaction = null;
             }
@@ -487,7 +518,13 @@ function initializeTabs() {
                 notify(result.message || 'Transaksi berhasil di-void.');
 
                 state.transaction = null;
-                $('#auditTransactionResult').hidden = true;
+                const container = $('#auditTransactionResult');
+                if (container) {
+                    container.hidden = true;
+                    container.innerHTML = '';
+                }
+                const voidForm = $('#auditVoidForm');
+                if (voidForm) voidForm.hidden = true;
                 $('#auditVoidReason').value = '';
                 $('#auditInvoice').value = '';
             } catch (error) {

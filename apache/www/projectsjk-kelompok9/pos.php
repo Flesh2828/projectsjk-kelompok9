@@ -58,8 +58,8 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KopiKita - Kasir POS Multi-Outlet (F02)</title>
-  <link rel="stylesheet" href="public/css/style.css">
-  <link rel="stylesheet" href="public/css/qris-history.css">
+  <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
+  <link rel="stylesheet" href="public/css/qris-history.css?v=<?= filemtime(__DIR__ . '/public/css/qris-history.css') ?>">
   <style>
     /* Scoped styling untuk panel Member & Voucher di sidebar checkout POS */
     .member-panel {
@@ -224,64 +224,14 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
   <?php include __DIR__ . '/includes/navbar.php'; ?>
 
   <!-- ====================================================================
-       3-PANE APPLICATION WORKSPACE (Figma Frame Structure)
+       2-PANE POS WORKSPACE (Catalog + Active Checkout Ledger)
        ==================================================================== -->
-  <div class="workspace-3pane">
+  <div class="pos-workspace">
 
     <!-- ------------------------------------------------------------------
-         PANE 1: LEFT NAVIGATION RAIL (256px Fixed, Rich Espresso)
+         PANE 1: CENTRAL WORK CANVAS (Dynamic Menu & Live Stock HPP)
          ------------------------------------------------------------------ -->
-    <aside class="nav-rail">
-      <div>
-        <div class="outlet-switcher-card">
-          <div class="label">Cabang Aktif</div>
-          <div class="outlet-name">
-            📍 <?= htmlspecialchars((string)$currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?>
-          </div>
-          <span class="role-tag">Peran: <?= htmlspecialchars($roleLabel, ENT_QUOTES, 'UTF-8') ?></span>
-        </div>
-
-        <ul class="rail-menu-list">
-          <?php if (can_access_page('pos.php', $currentUser)): ?>
-            <li class="rail-menu-item active">
-              <a href="pos.php"><span class="icon">🧾</span> POS &amp; Fast Billing</a>
-            </li>
-          <?php endif; ?>
-          <li class="rail-menu-item">
-            <a href="transactions.php"><span class="icon">📜</span> Riwayat Transaksi</a>
-          </li>
-          <?php if (can_access_page('dashboard.php', $currentUser)): ?>
-            <li class="rail-menu-item">
-              <a href="dashboard.php"><span class="icon">📊</span> Multi-Outlet P&amp;L</a>
-            </li>
-          <?php endif; ?>
-          <?php if (can_access_page('recipes.php', $currentUser)): ?>
-            <li class="rail-menu-item">
-              <a href="recipes.php"><span class="icon">📖</span> Resep &amp; HPP Dinamis</a>
-            </li>
-          <?php endif; ?>
-          <?php if (can_access_page('inventory.php', $currentUser)): ?>
-            <li class="rail-menu-item">
-              <a href="inventory.php"><span class="icon">📦</span> Live Inventori &amp; Stok</a>
-            </li>
-          <?php endif; ?>
-        </ul>
-      </div>
-
-      <div class="rail-footer-card">
-        <div style="font-weight:700; color:var(--color-text-primary); margin-bottom:2px;">Shift Aktif</div>
-        <div><?= htmlspecialchars((string)$currentUser['full_name'], ENT_QUOTES, 'UTF-8') ?></div>
-        <div style="font-size:10px; color:var(--color-text-tertiary); margin-top:4px;">SLA Simpan Transaksi &le; 1,5s</div>
-        <a href="index.php?logout=1" class="btn-switch-role" style="display:block; text-align:center; text-decoration:none; margin-top:8px;">
-          🚪 Keluar Akun
-        </a>
-      </div>
-    </aside>
-
-    <!-- ------------------------------------------------------------------
-         PANE 2: CENTRAL WORK CANVAS (Dynamic Menu & Live Stock HPP)
-         ------------------------------------------------------------------ -->
-    <main class="work-canvas">
+    <section class="pos-left-catalog work-canvas">
       <section class="canvas-header-strip">
         <div class="canvas-header-strip__top" style="flex-wrap:wrap;">
           <div class="canvas-title-box">
@@ -334,12 +284,12 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
           <!-- Diisi secara dinamis oleh public/app.js dari database MariaDB -->
         </div>
       </section>
-    </main>
+    </section>
 
     <!-- ------------------------------------------------------------------
-         PANE 3: RIGHT SIDEBAR - ACTIVE CHECKOUT & ORDER LEDGER (380px Fixed)
+         PANE 2: RIGHT SIDEBAR - ACTIVE CHECKOUT & ORDER LEDGER (30%)
          ------------------------------------------------------------------ -->
-    <aside class="order-ledger">
+    <aside class="pos-right-cart order-ledger">
       <header class="ledger-header">
         <h2>🛒 Keranjang Transaksi</h2>
         <button class="btn-clear-cart" onclick="clearCart()" title="Hapus semua item">
@@ -356,7 +306,7 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
       </section>
 
       <!-- Financial Calculations, Member & Voucher, and Checkout Form -->
-      <footer class="ledger-checkout-box" style="max-height:64vh; overflow-y:auto;">
+      <footer class="ledger-checkout-box">
         <!-- SECTION: MEMBER & VOUCHER (OPSIONAL) -->
         <div class="member-panel">
           <div class="member-panel__title">

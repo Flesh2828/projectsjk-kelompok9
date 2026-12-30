@@ -35,8 +35,8 @@ $canChooseOutlet = $isOwner;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KopiKita - Audit Log & Stock Opname</title>
-    <link rel="stylesheet" href="public/css/style.css">
-    <link rel="stylesheet" href="public/css/audit.css">
+    <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
+    <link rel="stylesheet" href="public/css/audit.css?v=<?= filemtime(__DIR__ . '/public/css/audit.css') ?>">
 </head>
 <body class="app-shell" style="overflow-y:auto;">
 
@@ -140,7 +140,8 @@ $canChooseOutlet = $isOwner;
             <div class="audit-inline-form">
                 <input type="text" id="auditInvoice"
                        class="form-control-native"
-                       placeholder="Masukkan nomor invoice"
+                       placeholder="Masukkan nomor invoice (contoh: KPK-01-20261224-BA91)"
+                       autocomplete="off"
                        required>
                 <button type="submit" class="btn-checkout-primary">
                     Cari Transaksi
@@ -150,7 +151,7 @@ $canChooseOutlet = $isOwner;
 
         <div id="auditTransactionResult" hidden></div>
 
-        <form id="auditVoidForm" hidden>
+        <form id="auditVoidForm" class="audit-form" hidden>
             <div class="form-group-custom">
                 <label for="auditVoidReason">Alasan pembatalan</label>
                 <textarea id="auditVoidReason"

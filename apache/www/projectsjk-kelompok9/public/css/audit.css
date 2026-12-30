@@ -53,18 +53,33 @@
 .audit-toolbar {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 16px;
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 16px 20px;
+}
+
+.audit-toolbar .form-control-native {
+    height: 38px;
 }
 
 .audit-toolbar input {
-    flex: 1;
+    flex: 1 1 260px;
+    width: auto;
     min-width: 220px;
 }
 
 .audit-toolbar select {
+    flex: 0 0 210px;
+    width: 210px;
     min-width: 190px;
+}
+
+.audit-toolbar .btn-checkout-primary {
+    flex: 0 0 auto;
+    width: auto;
+    height: 38px;
+    padding: 0 18px;
+    white-space: nowrap;
 }
 
 .audit-form {
@@ -85,7 +100,9 @@
 }
 
 .audit-form textarea {
-    min-height: 90px;
+    height: auto;
+    min-height: 96px;
+    padding: 10px 12px;
     resize: vertical;
 }
 
@@ -96,12 +113,41 @@
 }
 
 .audit-inline-form input {
-    flex: 1;
-    min-width: 0;
+    flex: 1 1 240px;
+    min-width: 240px;
+    width: auto;
+    height: 40px;
+    padding: 0 12px;
 }
 
-.audit-inline-form button {
+.audit-inline-form button,
+.audit-inline-form .btn-checkout-primary {
+    flex: 0 0 auto;
+    width: auto;
+    height: 40px;
+    padding: 0 18px;
     white-space: nowrap;
+}
+
+#auditVoidForm {
+    padding-top: 0;
+}
+
+#auditVoidForm .btn-checkout-primary {
+    width: auto;
+    align-self: flex-start;
+    padding: 10px 20px;
+    white-space: nowrap;
+}
+
+.audit-transaction-status {
+    margin: 0 20px 16px;
+    font-size: 13px;
+    color: var(--color-text-tertiary);
+}
+
+.audit-transaction-alert {
+    margin: 0 20px 20px;
 }
 
 .audit-transaction-card {
@@ -284,11 +330,18 @@
     .audit-inline-form {
         align-items: stretch;
         flex-direction: column;
+        flex-wrap: wrap;
     }
 
     .audit-toolbar input,
-    .audit-toolbar select {
+    .audit-toolbar select,
+    .audit-toolbar .btn-checkout-primary,
+    .audit-inline-form input,
+    .audit-inline-form button,
+    .audit-inline-form .btn-checkout-primary {
         width: 100%;
+        min-width: 0;
+        flex: 1 1 auto;
     }
 
     .audit-transaction-details {

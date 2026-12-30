@@ -7,6 +7,27 @@ $currentUser = current_user();
 $roleLabel = $currentUser ? get_role_label((string)$currentUser['role']) : '';
 $activePage = basename($_SERVER['PHP_SELF'] ?? '');
 
+$canonicalRole = $currentUser ? normalize_role((string)($currentUser['role'] ?? '')) : '';
+$displayName = $currentUser ? trim((string)($currentUser['full_name'] ?? '')) : '';
+$roleKeywords = match ($canonicalRole) {
+    'owner' => ['owner'],
+    'manajer' => ['manajer', 'manager'],
+    'kasir' => ['kasir', 'cashier'],
+    'barista' => ['barista'],
+    'staff_gudang' => ['gudang', 'warehouse', 'staf gudang', 'staff gudang'],
+    'akuntan' => ['akuntan', 'accountant', 'auditor'],
+    default => [$roleLabel],
+};
+$showRoleSuffix = $roleLabel !== '' && $displayName !== '';
+if ($showRoleSuffix) {
+    foreach ($roleKeywords as $kw) {
+        if ($kw !== '' && stripos($displayName, $kw) !== false) {
+            $showRoleSuffix = false;
+            break;
+        }
+    }
+}
+
 // Ambil jumlah alert stok kritis hanya untuk peran yang berhak mengakses Inventori
 $alertCount = 0;
 if ($currentUser && can_access_page('inventory.php', $currentUser)) {
@@ -67,6 +88,10 @@ if (!empty($_SESSION['flash_error'])) {
       <?php if ($currentUser && has_role(['owner', 'manajer', 'akuntan', 'kasir', 'barista', 'staff_gudang'])): ?>
         <a href="shifts.php" class="top-nav-link <?= $activePage === 'shifts.php' ? 'active' : '' ?>">Jadwal Shift</a>
       <?php endif; ?>
+      <?php if ($currentUser && has_role(['owner', 'manajer', 'akuntan', 'staff_gudang'])): ?>
+        <a href="audit.php" class="top-nav-link <?= $activePage === 'audit.php' ? 'active' : '' ?>">Audit &amp; Opname</a>
+        <a href="forecast_reports.php" class="top-nav-link <?= $activePage === 'forecast_reports.php' ? 'active' : '' ?>">Prediksi &amp; Ekspor</a>
+      <?php endif; ?>
     </nav>
   </div>
 
@@ -83,16 +108,23 @@ if (!empty($_SESSION['flash_error'])) {
     <?php endif; ?>
 
     <?php if ($currentUser): ?>
-      <div class="user-profile-badge" style="cursor:default;" title="<?= htmlspecialchars($currentUser['full_name'] . ' — ' . $roleLabel, ENT_QUOTES, 'UTF-8') ?>">
+      <?php
+        $profileTitle = $displayName !== ''
+            ? ($showRoleSuffix ? "{$displayName} ({$roleLabel})" : $displayName)
+            : $roleLabel;
+      ?>
+      <div class="user-profile-badge" style="cursor:default;" title="<?= htmlspecialchars($profileTitle, ENT_QUOTES, 'UTF-8') ?>">
         <div class="user-avatar-circle">
           <?= htmlspecialchars(strtoupper(substr((string)($currentUser['username'] ?? 'U'), 0, 1)), ENT_QUOTES, 'UTF-8') ?>
         </div>
-        <div style="line-height:1.2;">
-          <div style="font-size:12px; font-weight:700;" id="currentRoleBadge">
-            <?= htmlspecialchars($currentUser['full_name'] ?? $roleLabel, ENT_QUOTES, 'UTF-8') ?>
-            <span style="font-weight:500; opacity:0.8;">(<?= htmlspecialchars($roleLabel, ENT_QUOTES, 'UTF-8') ?>)</span>
+        <div class="user-profile-meta">
+          <div class="user-profile-name" id="currentRoleBadge">
+            <?= htmlspecialchars($displayName !== '' ? $displayName : $roleLabel, ENT_QUOTES, 'UTF-8') ?>
+            <?php if ($showRoleSuffix): ?>
+              <span class="user-profile-role">(<?= htmlspecialchars($roleLabel, ENT_QUOTES, 'UTF-8') ?>)</span>
+            <?php endif; ?>
           </div>
-          <div style="font-size:10px; color:var(--color-accent-sand);" id="currentOutletDisplay">
+          <div class="user-profile-outlet" id="currentOutletDisplay">
             <?= htmlspecialchars(
               !empty($currentUser['outlet_id'])
                 ? (string)($currentUser['outlet_name'] ?? 'Cabang #' . (int)$currentUser['outlet_id'])
@@ -104,8 +136,8 @@ if (!empty($_SESSION['flash_error'])) {
         </div>
       </div>
 
-      <a href="index.php?logout=1" class="top-nav-link" style="color:var(--color-danger-bg); background:rgba(186,26,26,0.28); padding:6px 10px;" title="Keluar dari akun">
-        🚪 Keluar
+      <a href="index.php?logout=1" class="top-nav-link top-nav-link--logout" title="Keluar dari akun">
+        <span aria-hidden="true">🚪</span><span>Keluar</span>
       </a>
     <?php endif; ?>
   </div>
