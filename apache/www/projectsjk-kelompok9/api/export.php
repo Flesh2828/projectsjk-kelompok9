@@ -685,6 +685,7 @@ function kk_ex_send_pdf_view(array $doc): void
     echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">';
     echo '<meta name="viewport" content="width=device-width, initial-scale=1">';
     echo '<title>' . kk_fr_h($doc['title']) . ' — KopiKita</title>';
+    echo '<link rel="icon" type="image/jpeg" href="../public/img/kopikita-logo.jpeg">';
     echo '<style>
       :root { color-scheme: light; }
       * { box-sizing: border-box; }
@@ -692,6 +693,8 @@ function kk_ex_send_pdf_view(array $doc): void
       .toolbar { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 14px 20px; background: #250f03; color: #fff; }
       .toolbar button { background: #c58940; color: #250f03; border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
       .sheet { max-width: 980px; margin: 18px auto; background: #fff; padding: 28px 32px 40px; }
+      .brand-header { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+      .brand-logo { width: 56px; height: 56px; object-fit: cover; border-radius: 12px; background: #faf5ee; border: 1px solid #e5e2dc; flex-shrink: 0; display: block; }
       .brand { font-size: 28px; font-weight: 800; letter-spacing: -0.4px; }
       .brand span { color: #7d562d; }
       h1 { font-size: 22px; margin: 8px 0 4px; }
@@ -722,8 +725,10 @@ function kk_ex_send_pdf_view(array $doc): void
     echo '<div class="toolbar"><div>KopiKita · Siap cetak / simpan PDF</div>';
     echo '<button type="button" onclick="window.print()">Cetak / Simpan PDF</button></div>';
     echo '<article class="sheet">';
-    echo '<div class="brand">Kopi<span>Kita</span></div>';
-    echo '<div>Multi-Outlet Coffee System</div>';
+    echo '<div class="brand-header">';
+    echo '<img src="../public/img/kopikita-logo.jpeg" alt="Logo KopiKita" class="brand-logo">';
+    echo '<div><div class="brand">Kopi<span>Kita</span></div>';
+    echo '<div>Multi-Outlet Coffee System</div></div></div>';
     echo '<h1>' . kk_fr_h($doc['title']) . '</h1>';
     echo '<div class="meta">Periode: ' . kk_fr_h($doc['period'])
         . '<br>Cabang: ' . kk_fr_h($doc['outlet'])
@@ -879,13 +884,14 @@ function kk_ex_receipt(PDO $db, array $user, string $role): void
 
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store');
-    echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Struk '
+    echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><link rel="icon" type="image/jpeg" href="../public/img/kopikita-logo.jpeg"><title>Struk '
         . kk_fr_h($tx['invoice_no']) . '</title>';
     echo '<style>
       body { background:#f6f3ed; font-family:"Segoe UI",sans-serif; color:#250f03; }
       .toolbar { text-align:center; margin:12px; }
       .toolbar button { background:#7d562d; color:#fff; border:0; border-radius:999px; padding:8px 14px; font-weight:700; cursor:pointer; }
       .receipt { width:80mm; margin:0 auto 24px; background:#fff; padding:14px; }
+      .receipt-logo { width: 52px; height: 52px; object-fit: cover; border-radius: 10px; background: #faf5ee; border: 1px solid #e5e2dc; display: block; margin: 0 auto 6px; }
       h1 { font-size:18px; text-align:center; margin:0; }
       p { margin:2px 0; font-size:12px; }
       table { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
@@ -897,6 +903,7 @@ function kk_ex_receipt(PDO $db, array $user, string $role): void
     </style></head><body>';
     echo '<div class="toolbar"><button type="button" onclick="window.print()">Cetak / Simpan PDF</button></div>';
     echo '<article class="receipt">';
+    echo '<img src="../public/img/kopikita-logo.jpeg" alt="Logo KopiKita" class="receipt-logo">';
     echo '<h1>KopiKita</h1>';
     echo '<p style="text-align:center">' . kk_fr_h($tx['outlet_name']) . '</p>';
     echo '<p style="text-align:center">' . kk_fr_h((string)($tx['outlet_address'] ?? '')) . '</p>';

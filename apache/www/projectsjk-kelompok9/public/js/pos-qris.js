@@ -767,7 +767,7 @@
 
   async function startQrisSandboxCheckout() {
     if (typeof cart === 'undefined' || cart.length === 0) {
-      alert('Keranjang belanja masih kosong!');
+      KKNotify.toast('Keranjang belanja masih kosong!', 'warning');
       return;
     }
 
@@ -776,7 +776,7 @@
     if ((!selectedMember) && pendingMemberQuery !== '' && typeof window.lookupMember === 'function') {
       await window.lookupMember();
       if (!selectedMember) {
-        alert(`Member "${pendingMemberQuery}" tidak ditemukan. Perbaiki nomor HP/kode member atau kosongkan kolom member.`);
+        KKNotify.toast(`Member "${pendingMemberQuery}" tidak ditemukan. Perbaiki nomor HP/kode member atau kosongkan kolom member.`, 'warning', { duration: 4800 });
         return;
       }
     }
@@ -784,7 +784,7 @@
     if (typeof window.getCartTotals === 'function') {
       const totals = window.getCartTotals();
       if (appliedVoucher && totals.voucherWarning) {
-        alert(`Voucher ${appliedVoucher.voucher_code} belum bisa digunakan:\n${totals.voucherWarning}`);
+        KKNotify.toast(`Voucher ${appliedVoucher.voucher_code} belum bisa digunakan:\n${totals.voucherWarning}`, 'warning', { duration: 5000 });
         return;
       }
     }
@@ -812,12 +812,12 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        alert(`Gagal membuat sesi QRIS: ${data.error || 'Terjadi kesalahan.'}`);
+        KKNotify.toast(`Gagal membuat sesi QRIS: ${data.error || 'Terjadi kesalahan.'}`, 'error');
         return;
       }
       openQrisGatewayModal(data);
     } catch (err) {
-      alert(`Gagal menghubungi QRIS Gateway: ${err.message}`);
+      KKNotify.toast(`Gagal menghubungi QRIS Gateway: ${err.message}`, 'error');
     } finally {
       syncCheckoutButtonState();
     }
@@ -863,7 +863,13 @@
 
   async function cancelActiveQris() {
     if (!activeQrisSession || qrisFinalized) return;
-    if (!confirm('Batalkan pembayaran QRIS ini? Stok bahan baku tidak akan dipotong.')) return;
+    const ok = await KKNotify.confirm('Batalkan pembayaran QRIS ini? Stok bahan baku tidak akan dipotong.', {
+      title: 'Batalkan Pembayaran QRIS',
+      confirmText: 'Ya, Batalkan',
+      cancelText: 'Kembali',
+      danger: true,
+    });
+    if (!ok) return;
 
     const btnConfirm = document.getElementById('btnQrisConfirm');
     const btnCancel = document.getElementById('btnQrisCancel');
@@ -1025,14 +1031,14 @@
       const res = await fetch(apiEndpoint(`api/transactions.php?action=detail&id=${encodeURIComponent(txId)}`));
       const data = await res.json();
       if (!res.ok) {
-        alert(data.error || 'Gagal memuat detail transaksi.');
+        KKNotify.toast(data.error || 'Gagal memuat detail transaksi.', 'error');
         return;
       }
       const posHistDialog = document.getElementById('posHistoryDialog');
       if (posHistDialog && posHistDialog.open) posHistDialog.close();
       window.openPosReceiptWithExtras(data);
     } catch (err) {
-      alert(`Gagal memuat struk: ${err.message}`);
+      KKNotify.toast(`Gagal memuat struk: ${err.message}`, 'error');
     }
   }
 
@@ -1069,9 +1075,14 @@
       if (!txt) return;
       try {
         await navigator.clipboard.writeText(txt);
-        alert('Payload QRIS EMVCo berhasil disalin.');
+        KKNotify.toast('Payload QRIS EMVCo berhasil disalin.', 'success');
       } catch (e) {
-        prompt('Salin payload QRIS:', txt);
+        await KKNotify.prompt('Salin payload QRIS EMVCo berikut secara manual:', txt, {
+          title: 'Salin Payload QRIS',
+          confirmText: 'Tutup',
+          cancelText: 'Batal',
+          readOnly: true,
+        });
       }
     });
     document.getElementById('btnQrisConfirm')?.addEventListener('click', confirmActiveQris);

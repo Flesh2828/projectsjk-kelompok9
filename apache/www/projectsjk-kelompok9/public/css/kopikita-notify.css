@@ -1,0 +1,535 @@
+/* ==========================================================================
+   KOPIKITA CUSTOM NOTIFICATION & DIALOG SYSTEM (window.KKNotify)
+   Pure Vanilla CSS3 — No Tailwind / Bootstrap / External Libraries
+   Includes explicit fallback values so standalone pages without style.css
+   (index.php, member/*, api/qris_sandbox.php) render identically.
+   ========================================================================== */
+
+/* Scroll-lock class managed strictly by KKNotify */
+html.kk-notify-scroll-lock,
+body.kk-notify-scroll-lock {
+  overflow: hidden !important;
+}
+
+/* ==========================================================================
+   1. TOAST CONTAINER & CARDS
+   ========================================================================== */
+.kk-toast-container {
+  position: fixed;
+  inset: auto;
+  top: calc(var(--header-height, 58px) + 14px);
+  right: 16px;
+  left: auto;
+  bottom: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  z-index: 2147483640;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+}
+
+.kk-toast-container[popover] {
+  display: none;
+}
+
+.kk-toast-container:popover-open {
+  display: flex;
+}
+
+.kk-toast-container::backdrop {
+  display: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+.kk-toast {
+  --kk-accent: #7d562d;
+  --kk-icon-bg: #f6ede2;
+  --kk-icon-fg: #7d562d;
+  --kk-title-color: #3b2314;
+
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  background: #fffdf9;
+  color: var(--color-text-primary, #250f03);
+  border: 1px solid var(--color-border, #e5e2dc);
+  border-left: 4px solid var(--kk-accent);
+  border-radius: 14px;
+  padding: 12px 14px 15px;
+  box-shadow:
+    0 12px 30px -8px rgba(37, 15, 3, 0.22),
+    0 4px 10px -4px rgba(37, 15, 3, 0.1);
+  opacity: 0;
+  transform: translate3d(20px, -6px, 0) scale(0.98);
+  transition:
+    opacity 0.24s ease,
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kk-toast--enter {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.kk-toast--exit {
+  opacity: 0;
+  transform: translate3d(24px, -4px, 0) scale(0.96);
+  transition:
+    opacity 0.18s ease,
+    transform 0.2s ease;
+}
+
+.kk-toast--success {
+  --kk-accent: var(--color-success, #047857);
+  --kk-icon-bg: var(--color-success-bg, #d1fae5);
+  --kk-icon-fg: var(--color-success, #047857);
+}
+
+.kk-toast--error {
+  --kk-accent: var(--color-danger, #ba1a1a);
+  --kk-icon-bg: var(--color-danger-bg, #fee2e2);
+  --kk-icon-fg: var(--color-danger, #ba1a1a);
+}
+
+.kk-toast--warning {
+  --kk-accent: #d97706;
+  --kk-icon-bg: var(--color-warning-bg, #fef3c7);
+  --kk-icon-fg: var(--color-warning, #b45309);
+}
+
+.kk-toast--info {
+  --kk-accent: var(--color-primary, #7d562d);
+  --kk-icon-bg: #f6ede2;
+  --kk-icon-fg: var(--color-primary-dark, #3b2314);
+}
+
+.kk-toast__icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: var(--kk-icon-bg);
+  color: var(--kk-icon-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.kk-toast__icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.kk-toast__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kk-toast__title {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--kk-title-color);
+  letter-spacing: -0.1px;
+}
+
+.kk-toast__message {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-text-secondary, #50443f);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.kk-toast__close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-tertiary, #82746e);
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.kk-toast__close:hover {
+  background: var(--color-surface, #f6f3ed);
+  color: var(--color-primary-dark, #3b2314);
+}
+
+.kk-toast__close:focus-visible {
+  outline: 2px solid #a8743a;
+  outline-offset: 2px;
+}
+
+.kk-toast__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--kk-accent);
+  opacity: 0.35;
+  transform-origin: left center;
+  transform: scaleX(1);
+  animation-name: kkToastProgress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.kk-toast:hover .kk-toast__progress {
+  animation-play-state: paused;
+}
+
+@keyframes kkToastProgress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ==========================================================================
+   2. MODAL DIALOG (Native <dialog> Top Layer + Fallback Overlay)
+   ========================================================================== */
+dialog.kk-notify-dialog {
+  padding: 16px;
+  border: 0;
+  background: transparent;
+  max-width: 100vw;
+  max-height: 100vh;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: visible;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+}
+
+dialog.kk-notify-dialog[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+dialog.kk-notify-dialog::backdrop {
+  background: rgba(37, 15, 3, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: kkBackdropFade 0.18s ease forwards;
+}
+
+.kk-notify-dialog--fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483645;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(37, 15, 3, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+  animation: kkBackdropFade 0.18s ease forwards;
+}
+
+.kk-dialog-card {
+  --kk-accent: #7d562d;
+  --kk-icon-bg: #f6ede2;
+  --kk-icon-fg: #3b2314;
+
+  width: min(440px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: #fffdf9;
+  color: var(--color-text-primary, #250f03);
+  border: 1px solid #e5dfd5;
+  border-radius: 18px;
+  box-shadow: 0 24px 54px -14px rgba(37, 15, 3, 0.34);
+  animation: kkDialogPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.kk-dialog-card--success {
+  --kk-accent: var(--color-success, #047857);
+  --kk-icon-bg: var(--color-success-bg, #d1fae5);
+  --kk-icon-fg: var(--color-success, #047857);
+}
+
+.kk-dialog-card--error,
+.kk-dialog-card--danger {
+  --kk-accent: var(--color-danger, #ba1a1a);
+  --kk-icon-bg: var(--color-danger-bg, #fee2e2);
+  --kk-icon-fg: var(--color-danger, #ba1a1a);
+}
+
+.kk-dialog-card--warning {
+  --kk-accent: #d97706;
+  --kk-icon-bg: var(--color-warning-bg, #fef3c7);
+  --kk-icon-fg: var(--color-warning, #b45309);
+}
+
+.kk-dialog-card--info {
+  --kk-accent: var(--color-primary, #7d562d);
+  --kk-icon-bg: #f6ede2;
+  --kk-icon-fg: #3b2314;
+}
+
+.kk-dialog-card__strip {
+  height: 4px;
+  width: 100%;
+  background: var(--kk-accent);
+}
+
+.kk-dialog-card__body {
+  padding: 20px 22px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kk-dialog-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.kk-dialog-card__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--kk-icon-bg);
+  color: var(--kk-icon-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kk-dialog-card__icon svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.kk-dialog-card__text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.kk-dialog-card__title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #3b2314;
+  letter-spacing: -0.2px;
+}
+
+.kk-dialog-card__message {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--color-text-secondary, #50443f);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.kk-dialog-card__close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-tertiary, #82746e);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin: -4px -4px 0 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.kk-dialog-card__close:hover {
+  background: var(--color-surface, #f6f3ed);
+  color: #3b2314;
+}
+
+.kk-dialog-card__close:focus-visible {
+  outline: 2px solid #a8743a;
+  outline-offset: 2px;
+}
+
+.kk-dialog-card__input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-accent, #d4c3bc);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--color-text-primary, #250f03);
+  font-size: 13px;
+  font-family: var(--font-mono, 'Liberation Mono', 'Courier New', monospace);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kk-dialog-card__input:focus {
+  border-color: #a8743a;
+  box-shadow: 0 0 0 3px rgba(168, 116, 58, 0.2);
+}
+
+.kk-dialog-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 22px 16px;
+  background: #faf6f0;
+  border-top: 1px solid #ece5da;
+  flex-wrap: wrap;
+}
+
+.kk-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 9px 18px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.12s ease,
+    box-shadow 0.15s ease;
+}
+
+.kk-btn:active {
+  transform: translateY(1px);
+}
+
+.kk-btn:focus-visible {
+  outline: 2px solid #a8743a;
+  outline-offset: 2px;
+}
+
+.kk-btn--secondary {
+  background: #ffffff;
+  color: #3b2314;
+  border-color: #d4c3bc;
+}
+
+.kk-btn--secondary:hover {
+  background: #f6f3ed;
+  border-color: #a8743a;
+}
+
+.kk-btn--primary {
+  background: #3b2314;
+  color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(59, 35, 20, 0.45);
+}
+
+.kk-btn--primary:hover {
+  background: #7d562d;
+}
+
+.kk-btn--danger {
+  background: #ba1a1a;
+  color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(186, 26, 26, 0.45);
+}
+
+.kk-btn--danger:hover {
+  background: #991b1b;
+}
+
+@keyframes kkBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kkDialogPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (max-width: 600px) {
+  .kk-toast-container {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
+  }
+
+  .kk-dialog-card__body {
+    padding: 18px 16px 14px;
+  }
+
+  .kk-dialog-card__footer {
+    padding: 12px 16px 14px;
+  }
+
+  .kk-dialog-card__footer .kk-btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kk-toast,
+  .kk-toast__progress,
+  dialog.kk-notify-dialog::backdrop,
+  .kk-notify-dialog--fallback,
+  .kk-dialog-card {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

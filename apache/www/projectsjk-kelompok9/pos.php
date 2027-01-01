@@ -66,7 +66,8 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KopiKita - Kasir POS Multi-Outlet (F02)</title>
+  <title>KopiKita - Kasir POS Multi-Outlet</title>
+  <link rel="icon" type="image/jpeg" href="public/img/kopikita-logo.jpeg">
   <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
   <link rel="stylesheet" href="public/css/qris-history.css?v=<?= filemtime(__DIR__ . '/public/css/qris-history.css') ?>">
   <style>
@@ -258,7 +259,7 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
             <form id="menuSearchForm" class="pos-search-form" role="search" aria-label="Cari katalog menu">
               <div class="search-input-wrap">
                 <span class="search-icon">🔍</span>
-                <input type="text" id="searchMenuInput" placeholder="Cari nama menu / SKU..." autocomplete="off">
+                <input type="text" id="searchMenuInput" placeholder="Cari nama menu..." autocomplete="off">
                 <button type="button" id="btnClearMenuSearch" class="pos-search-clear" title="Hapus pencarian" style="display:none;" aria-label="Hapus pencarian">&times;</button>
               </div>
               <button type="submit" id="btnSearchMenu" class="btn-kk-search">
@@ -463,6 +464,7 @@ $isAllowedCheckout = has_role(['kasir', 'barista']);
       </header>
       <div class="native-modal-body">
         <div id="receiptPrintArea" class="receipt-box">
+          <img src="public/img/kopikita-logo.jpeg" alt="Logo KopiKita" class="receipt-brand-logo">
           <div style="text-align:center; font-weight:700; font-size:14px;">KOPIKITA COFFEE</div>
           <div style="text-align:center; font-size:11px;" id="receiptOutletName"><?= htmlspecialchars((string)$currentUser['outlet_name'], ENT_QUOTES, 'UTF-8') ?></div>
           <hr class="receipt-divider">

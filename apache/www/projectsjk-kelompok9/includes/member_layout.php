@@ -8,12 +8,15 @@ $publicPage = $publicPage ?? false; // flag to hide global UI for login/register
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>KopiKita Member</title>
+    <link rel="icon" type="image/jpeg" href="../public/img/kopikita-logo.jpeg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../public/css/member.css">
+    <link rel="stylesheet" href="../public/css/member.css?v=<?= filemtime(__DIR__ . '/../public/css/member.css') ?>">
+    <link rel="stylesheet" href="../public/css/kopikita-notify.css?v=<?= @filemtime(__DIR__ . '/../public/css/kopikita-notify.css') ?: 1 ?>">
+    <script src="../public/js/kopikita-notify.js?v=<?= @filemtime(__DIR__ . '/../public/js/kopikita-notify.js') ?: 1 ?>"></script>
     <script src="../public/js/member-data.js" defer></script>
-    <script src="../public/js/member.js" defer></script>
+    <script src="../public/js/member.js?v=<?= @filemtime(__DIR__ . '/../public/js/member.js') ?: 1 ?>" defer></script>
 </head>
 <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -30,7 +33,8 @@ $publicPage = $publicPage ?? false; // flag to hide global UI for login/register
 <?php if (!$publicPage): ?>
     <!-- Header (visible on internal pages) -->
     <header class="card-glass" style="margin-top:8px;">
-        <div class="container">
+        <div class="container" style="display:flex; align-items:center; gap:10px;">
+            <img src="../public/img/kopikita-logo.jpeg" alt="Logo KopiKita" style="width:28px; height:28px; object-fit:cover; border-radius:6px; background:#faf5ee; flex-shrink:0; display:block;">
             <h1 style="font-size: var(--size-22); margin:0;">KopiKita</h1>
         </div>
     </header>

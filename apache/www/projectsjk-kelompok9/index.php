@@ -62,7 +62,10 @@ $rbacRoles = get_rbac_matrix();
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KopiKita — Login Staf &amp; Manajemen</title>
-  <link rel="stylesheet" href="public/css/style.css">
+  <link rel="icon" type="image/jpeg" href="public/img/kopikita-logo.jpeg">
+  <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
+  <link rel="stylesheet" href="public/css/kopikita-notify.css?v=<?= @filemtime(__DIR__ . '/public/css/kopikita-notify.css') ?: 1 ?>">
+  <script src="public/js/kopikita-notify.js?v=<?= @filemtime(__DIR__ . '/public/js/kopikita-notify.js') ?: 1 ?>"></script>
   <style>
     .staff-login-page {
       min-height: 100vh;
@@ -106,10 +109,15 @@ $rbacRoles = get_rbac_matrix();
       gap: 12px;
     }
 
-    .staff-brand-top .brand-badge {
-      width: 44px;
-      height: 44px;
-      font-size: 22px;
+    .staff-login-logo {
+      width: 76px;
+      height: 76px;
+      object-fit: cover;
+      border-radius: 14px;
+      background: #faf5ee;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      flex-shrink: 0;
+      display: block;
     }
 
     .staff-login-brand h1 {
@@ -286,7 +294,7 @@ $rbacRoles = get_rbac_matrix();
     <section class="staff-login-brand" aria-label="Informasi Sistem KopiKita">
       <div>
         <div class="staff-brand-top" style="margin-bottom:26px;">
-          <span class="brand-badge">☕</span>
+          <img src="public/img/kopikita-logo.jpeg" alt="Logo KopiKita" class="staff-login-logo">
           <div>
             <div style="font-size:18px; font-weight:800; line-height:1.1;">KopiKita</div>
             <div style="font-size:11px; color:var(--color-accent-sand);">Multi-Outlet Operations System</div>

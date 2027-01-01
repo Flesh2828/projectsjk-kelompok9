@@ -373,7 +373,7 @@
     });
   }
 
-  function handleShiftAction(action, shiftId) {
+  async function handleShiftAction(action, shiftId) {
     var shift = rosterData.shifts.find(function (item) {
       return Number(item.id) === Number(shiftId);
     });
@@ -386,7 +386,13 @@
       return;
     }
     if (action === 'delete') {
-      if (!window.confirm('Hapus shift ' + shift.full_name + ' tanggal ' + shift.shift_date + '?')) return;
+      const confirmed = await KKNotify.confirm('Hapus shift ' + shift.full_name + ' tanggal ' + shift.shift_date + '?', {
+        title: 'Hapus Jadwal Shift',
+        confirmText: 'Ya, Hapus',
+        cancelText: 'Batal',
+        danger: true
+      });
+      if (!confirmed) return;
       postAction('delete', { id: Number(shift.id), outlet_id: Number(shift.outlet_id) })
         .then(function (result) {
           showAlert(result.message || 'Shift berhasil dihapus.', 'success');
@@ -405,13 +411,19 @@
     }
   }
 
-  function copyPreviousWeek() {
+  async function copyPreviousWeek() {
     var outletId = selectedOutletId();
     if (!outletId) {
       showAlert('Pilih satu cabang sebelum menyalin roster.', 'error');
       return;
     }
-    if (!window.confirm('Salin roster minggu sebelumnya ke minggu yang sedang ditampilkan? Jadwal yang bentrok akan dilewati.')) return;
+    const confirmed = await KKNotify.confirm('Salin roster minggu sebelumnya ke minggu yang sedang ditampilkan? Jadwal yang bentrok akan dilewati.', {
+      title: 'Salin Roster Minggu Lalu',
+      confirmText: 'Ya, Salin Roster',
+      cancelText: 'Batal',
+      danger: false
+    });
+    if (!confirmed) return;
     postAction('copy_prev_week', {
       outlet_id: Number(outletId),
       week_start: toIsoDate(selectedWeek)

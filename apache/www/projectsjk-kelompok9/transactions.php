@@ -49,6 +49,7 @@ $pageConfig = [
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KopiKita - Riwayat Transaksi</title>
+  <link rel="icon" type="image/jpeg" href="public/img/kopikita-logo.jpeg">
   <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
   <link rel="stylesheet" href="public/css/qris-history.css?v=<?= filemtime(__DIR__ . '/public/css/qris-history.css') ?>">
 </head>
@@ -285,6 +286,7 @@ $pageConfig = [
         <!-- Preview Struk ESC/POS untuk dicetak ulang -->
         <div>
           <div id="historyReceiptPrintArea" class="receipt-box">
+            <img src="public/img/kopikita-logo.jpeg" alt="Logo KopiKita" class="receipt-brand-logo">
             <div style="text-align:center; font-weight:700; font-size:14px;">KOPIKITA COFFEE</div>
             <div style="text-align:center; font-size:11px;" id="prOutletName">-</div>
             <div style="text-align:center; font-size:10px; color:#666;">SALINAN / CETAK ULANG STRUK</div>
@@ -342,6 +344,6 @@ $pageConfig = [
   <script>
     window.historyPageConfig = <?= json_encode($pageConfig) ?>;
   </script>
-  <script src="public/js/transactions-history.js"></script>
+  <script src="public/js/transactions-history.js?v=<?= filemtime(__DIR__ . '/public/js/transactions-history.js') ?>"></script>
 </body>
 </html>

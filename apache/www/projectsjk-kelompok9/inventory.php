@@ -23,10 +23,11 @@ $isBranchRestockRole = has_role(['manajer', 'staff_gudang']);
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KopiKita - Manajemen Inventori & Stok Bahan Baku (F04/F05 CRUD)</title>
+  <title>KopiKita - Manajemen Inventori & Stok Bahan Baku</title>
+  <link rel="icon" type="image/jpeg" href="public/img/kopikita-logo.jpeg">
   <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
 </head>
-<body class="app-shell" style="overflow-y:auto;">
+<body class="app-shell">
 
   <?php include __DIR__ . '/includes/navbar.php'; ?>
 
@@ -35,10 +36,10 @@ $isBranchRestockRole = has_role(['manajer', 'staff_gudang']);
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
       <nav class="category-filter-strip" aria-label="Tab Inventori">
         <button class="filter-pill active" id="tabBtnInv" onclick="switchInvPane('invListPane', this)">
-          📦 F04: Stok Bahan Baku
+          📦 Stok Bahan Baku
         </button>
         <button class="filter-pill" id="tabBtnAlert" onclick="switchInvPane('invAlertPane', this)" style="color:var(--color-danger);">
-          ⚠️ F05: Peringatan Stok Kritis
+          ⚠️ Peringatan Stok Kritis
         </button>
       </nav>
 
@@ -68,7 +69,7 @@ $isBranchRestockRole = has_role(['manajer', 'staff_gudang']);
               🚚 Request Restok ke Pusat
             </a>
           <?php endif; ?>
-          <button class="btn-checkout-primary" style="padding:7px 14px; font-size:12px;" onclick="openModal('createIngredientModal')">
+          <button class="btn-checkout-primary" style="padding:7px 14px; font-size:12px;" onclick="openCreateIngredientModal()">
             ➕ Tambah Bahan Baku
           </button>
           <button class="filter-pill" style="padding:7px 14px; font-size:12px; color:var(--color-primary); font-weight:700;" onclick="openModal('restockModal')">
@@ -101,7 +102,7 @@ $isBranchRestockRole = has_role(['manajer', 'staff_gudang']);
               <th>Satuan</th>
               <th>Harga Beli / Unit</th>
               <th>Stok Saat Ini</th>
-              <th>Batas Min (Alert F05)</th>
+              <th>Batas Min Stok</th>
               <th>Status</th>
               <th>Aksi Pengelolaan</th>
             </tr>
@@ -116,7 +117,7 @@ $isBranchRestockRole = has_role(['manajer', 'staff_gudang']);
     <!-- PANE 2: PERINGATAN STOK KRITIS -->
     <section id="invAlertPane" class="data-card" style="display:none;">
       <header class="data-card__header" style="background-color:var(--color-danger-bg); border-color:var(--color-danger-border);">
-        <h2 style="color:var(--color-danger);">⚠️ Critical Stock Alert System (F05)</h2>
+        <h2 style="color:var(--color-danger);">⚠️ Peringatan Stok Kritis</h2>
         <button class="filter-pill" onclick="loadCriticalAlerts()">🔄 Periksa Stok</button>
       </header>
       <div style="padding:20px;" id="alertsContainer">
@@ -164,7 +165,7 @@ $isBranchRestockRole = has_role(['manajer', 'staff_gudang']);
               <input type="number" id="newIngCost" class="form-control-native" placeholder="Contoh: 280" min="0" step="any" required>
             </div>
             <div class="form-group-custom">
-              <label for="newIngMinAlert">Batas Minimum Alert (F05) *</label>
+              <label for="newIngMinAlert">Batas Minimum Stok *</label>
               <input type="number" id="newIngMinAlert" class="form-control-native" placeholder="Contoh: 500" min="0" step="any" required>
             </div>
           </div>
@@ -222,7 +223,7 @@ $isBranchRestockRole = has_role(['manajer', 'staff_gudang']);
               <small style="color:var(--color-text-muted); font-size:10px;">Perubahan harga akan mengupdate HPP menu terkait!</small>
             </div>
             <div class="form-group-custom">
-              <label for="editIngMinAlert">Batas Min Alert F05 *</label>
+              <label for="editIngMinAlert">Batas Min Stok *</label>
               <input type="number" id="editIngMinAlert" class="form-control-native" min="0" step="any" required>
               <small style="color:var(--color-text-muted); font-size:10px;">Pemicu badge merah saat stok &le; batas ini</small>
             </div>
@@ -337,6 +338,6 @@ $isBranchRestockRole = has_role(['manajer', 'staff_gudang']);
       }
     });
   </script>
-  <script src="public/app.js"></script>
+  <script src="public/app.js?v=<?= filemtime(__DIR__ . '/public/app.js') ?>"></script>
 </body>
 </html>

@@ -48,6 +48,7 @@ $visibleReports = $isWarehouse ? ['inventory'] : array_keys($reportCards);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KopiKita — Prediksi Bahan &amp; Pusat Ekspor</title>
+  <link rel="icon" type="image/jpeg" href="public/img/kopikita-logo.jpeg">
   <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
   <link rel="stylesheet" href="public/css/forecast-reports.css?v=<?= filemtime(__DIR__ . '/public/css/forecast-reports.css') ?>">
 </head>
@@ -56,7 +57,7 @@ $visibleReports = $isWarehouse ? ['inventory'] : array_keys($reportCards);
 
   <main class="page-container fr-page">
     <header class="fr-hero">
-      <p class="fr-kicker">F07 · F11</p>
+      <p class="fr-kicker">PERENCANAAN &amp; LAPORAN</p>
       <h1>Prediksi Bahan &amp; Pusat Ekspor</h1>
       <p>Rencana restok mingguan dihitung dari penjualan lunas, lalu laporan yang sama bisa diunduh sebagai CSV, Excel, atau halaman siap cetak.</p>
     </header>
@@ -85,8 +86,8 @@ $visibleReports = $isWarehouse ? ['inventory'] : array_keys($reportCards);
     </section>
 
     <div class="fr-tabs" role="tablist" aria-label="Jenis pekerjaan">
-      <button type="button" class="fr-tab is-active" id="tabBtnForecast" role="tab" aria-selected="true" aria-controls="panelForecast" data-tab="forecast">F07 Prediksi Restok</button>
-      <button type="button" class="fr-tab" id="tabBtnExport" role="tab" aria-selected="false" aria-controls="panelExport" data-tab="export">F11 Pusat Ekspor</button>
+      <button type="button" class="fr-tab is-active" id="tabBtnForecast" role="tab" aria-selected="true" aria-controls="panelForecast" data-tab="forecast">Prediksi Restok</button>
+      <button type="button" class="fr-tab" id="tabBtnExport" role="tab" aria-selected="false" aria-controls="panelExport" data-tab="export">Pusat Ekspor</button>
     </div>
 
     <section id="panelForecast" role="tabpanel" aria-labelledby="tabBtnForecast">
@@ -238,6 +239,6 @@ $visibleReports = $isWarehouse ? ['inventory'] : array_keys($reportCards);
         'role' => $role,
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
   </script>
-  <script src="public/js/forecast-reports.js"></script>
+  <script src="public/js/forecast-reports.js?v=<?= filemtime(__DIR__ . '/public/js/forecast-reports.js') ?>"></script>
 </body>
 </html>

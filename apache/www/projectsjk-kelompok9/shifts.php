@@ -29,6 +29,7 @@ $shiftPageConfig = [
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KopiKita - Jadwal Shift & Presensi</title>
+  <link rel="icon" type="image/jpeg" href="public/img/kopikita-logo.jpeg">
   <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
   <link rel="stylesheet" href="public/css/shifts.css?v=<?= filemtime(__DIR__ . '/public/css/shifts.css') ?>">
 </head>
@@ -38,7 +39,7 @@ $shiftPageConfig = [
   <main class="page-container shift-page" id="shiftApp">
     <header class="shift-heading">
       <div>
-        <p class="shift-eyebrow">Operasional SDM · F08</p>
+        <p class="shift-eyebrow">Operasional SDM</p>
         <h1>Jadwal Shift & Presensi</h1>
         <p class="shift-heading__sub">Roster mingguan untuk tim KopiKita di setiap cabang.</p>
       </div>
@@ -222,6 +223,6 @@ $shiftPageConfig = [
   <script>
     window.shiftPageConfig = <?= json_encode($shiftPageConfig, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
   </script>
-  <script src="public/js/shifts.js" defer></script>
+  <script src="public/js/shifts.js?v=<?= filemtime(__DIR__ . '/public/js/shifts.js') ?>" defer></script>
 </body>
 </html>

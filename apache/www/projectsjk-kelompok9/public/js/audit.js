@@ -502,7 +502,13 @@ function initializeTabs() {
                 return;
             }
 
-            if (!window.confirm(`Yakin ingin membatalkan transaksi ${state.transaction.invoice_no}? Stok dan poin akan diproses kembali.`)) {
+            const confirmed = await KKNotify.confirm(`Yakin ingin membatalkan transaksi ${state.transaction.invoice_no}? Stok dan poin akan diproses kembali.`, {
+                title: 'Konfirmasi Void Transaksi',
+                confirmText: 'Ya, Void Transaksi',
+                cancelText: 'Batal',
+                danger: true
+            });
+            if (!confirmed) {
                 return;
             }
 

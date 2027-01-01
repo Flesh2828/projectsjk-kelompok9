@@ -89,19 +89,45 @@
     el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
+  function syncModalScrollLock() {
+    const hasOpenModal = document.querySelectorAll('.native-modal.show').length > 0;
+    if (hasOpenModal) {
+      document.documentElement.classList.add('modal-open');
+      document.body.classList.add('modal-open');
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.documentElement.classList.remove('modal-open', 'no-scroll');
+      document.body.classList.remove('modal-open', 'no-scroll');
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    }
+  }
+
   window.openModal = function openModal(id) {
     const modal = document.getElementById(id);
     if (!modal) return;
     modal.classList.add('show');
-    document.body.style.overflow = 'hidden';
+    syncModalScrollLock();
   };
 
   window.closeModal = function closeModal(id) {
     const modal = document.getElementById(id);
-    if (!modal) return;
-    modal.classList.remove('show');
-    document.body.style.overflow = '';
+    if (modal) {
+      modal.classList.remove('show');
+    }
+    syncModalScrollLock();
   };
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const openModals = document.querySelectorAll('.native-modal.show');
+    if (openModals.length === 0) return;
+    const topModal = openModals[openModals.length - 1];
+    if (topModal && topModal.id) {
+      window.closeModal(topModal.id);
+    }
+  });
 
   async function apiFetch(url, options = {}) {
     const fetchOpts = {
@@ -854,7 +880,13 @@
   async function cancelTransfer(transferId) {
     const tr = state.transfers.find((t) => t.id === transferId);
     if (!tr) return;
-    if (!window.confirm(`Batalkan permintaan restok ${tr.transfer_code}?`)) return;
+    const confirmed = await KKNotify.confirm(`Batalkan permintaan restok ${tr.transfer_code}?`, {
+      title: 'Batalkan Permintaan Restok',
+      confirmText: 'Ya, Batalkan',
+      cancelText: 'Kembali',
+      danger: true,
+    });
+    if (!confirmed) return;
 
     try {
       const res = await apiFetch('api/central.php?action=transfer_cancel', {

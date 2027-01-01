@@ -94,7 +94,7 @@
     document.getElementById("tabBtnForecast").setAttribute("aria-selected", forecast ? "true" : "false");
     document.getElementById("tabBtnExport").setAttribute("aria-selected", forecast ? "false" : "true");
     if (history.replaceState) {
-      history.replaceState(null, "", forecast ? "#f07" : "#f11");
+      history.replaceState(null, "", forecast ? "#prediksi" : "#ekspor");
     }
   }
 
@@ -381,7 +381,7 @@
   });
 
   applyRange("today");
-  if (window.location.hash === "#f11") {
+  if (window.location.hash === "#ekspor" || window.location.hash === "#f11") {
     setTab("export");
   } else {
     setTab("forecast");

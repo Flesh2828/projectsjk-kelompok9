@@ -6,7 +6,7 @@ ob_start();
 <div class="auth-shell">
     <div class="auth-hero">
         <div class="logo">
-            <svg class="icon" aria-hidden="true"><use href="#icon-cup"/></svg>
+            <img src="../public/img/kopikita-logo.jpeg" alt="Logo KopiKita">
         </div>
         <div class="title">KopiKita</div>
         <div class="subtitle">Portal Member Resmi</div>

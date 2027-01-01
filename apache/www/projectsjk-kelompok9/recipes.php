@@ -23,10 +23,11 @@ $isManagerOrOwner = has_role(['owner', 'manajer_pusat', 'manajer']);
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KopiKita - Manajemen Menu & Resep BOM (F03 CRUD)</title>
+  <title>KopiKita - Manajemen Menu & Resep BOM</title>
+  <link rel="icon" type="image/jpeg" href="public/img/kopikita-logo.jpeg">
   <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
 </head>
-<body class="app-shell" style="overflow-y:auto;">
+<body class="app-shell">
 
   <?php include __DIR__ . '/includes/navbar.php'; ?>
 
@@ -119,6 +120,72 @@ $isManagerOrOwner = has_role(['owner', 'manajer_pusat', 'manajer']);
             <input type="text" id="menuFormDesc" class="form-control-native" placeholder="Contoh: Signature espresso dengan ekstrak daun pandan alami dan gula aren murni">
           </div>
 
+          <!-- FOTO MENU & PENGATURAN FRAMING KATALOG -->
+          <section class="menu-photo-section" aria-label="Foto Menu dan Pengaturan Tampilan Katalog">
+            <div class="menu-photo-section__head">
+              <div>
+                <strong style="color:var(--color-primary-dark); font-size:13px;">📷 Foto Menu &amp; Pengaturan Tampilan Katalog (Opsional)</strong>
+                <p style="font-size:11px; color:var(--color-text-muted); margin-top:2px;">
+                  Pratinjau di bawah memiliki rasio &amp; tinggi yang sama persis dengan kotak katalog POS
+                </p>
+              </div>
+              <button type="button" id="btnRemoveMenuImage" class="filter-pill" style="display:none; color:var(--color-danger); border-color:var(--color-danger-border); background:var(--color-danger-bg); font-size:11px; padding:4px 10px;" onclick="removeMenuImageSelection()">
+                🗑️ Hapus Foto
+              </button>
+            </div>
+
+            <input type="hidden" id="menuFormRemoveImage" value="0">
+            <input type="hidden" id="menuFormImageFit" value="cover">
+
+            <div class="menu-photo-editor">
+              <div class="menu-photo-preview-wrap">
+                <div class="menu-card__visual menu-photo-preview-box" id="menuImgPreviewBox">
+                  <span class="category-badge-pill" id="menuImgPreviewCategory">Kategori Menu</span>
+                  <img id="menuImgPreview" class="menu-card__img" src="" alt="Preview Foto Menu" style="display:none;">
+                  <span id="menuImgPreviewFallback" class="icon">☕</span>
+                </div>
+                <div class="menu-photo-preview-caption">Pratinjau kotak gambar kartu POS (tinggi 132px)</div>
+              </div>
+
+              <div class="menu-photo-controls">
+                <div class="form-group-custom">
+                  <label for="menuFormImage">Upload Foto Menu (JPG / PNG / WEBP, maks. 3 MB)</label>
+                  <input type="file" id="menuFormImage" class="form-control-native menu-file-input" accept="image/jpeg,image/png,image/webp" onchange="onMenuImageFileChange(this)">
+                  <small id="menuFormImageHint" style="font-size:10.5px; color:var(--color-text-muted);">
+                    Kosongkan untuk memakai ikon default kategori (saat edit, foto lama tetap dipertahankan).
+                  </small>
+                </div>
+
+                <div class="form-group-custom">
+                  <label>Mode Tampilan</label>
+                  <div class="menu-fit-toggle" role="group" aria-label="Mode tampilan foto">
+                    <button type="button" id="btnFitCover" class="menu-fit-btn active" onclick="setMenuImageFit('cover')">Penuh (Cover)</button>
+                    <button type="button" id="btnFitContain" class="menu-fit-btn" onclick="setMenuImageFit('contain')">Pas Utuh (Contain)</button>
+                  </div>
+                </div>
+
+                <div class="menu-slider-group">
+                  <div class="menu-slider-row">
+                    <label for="menuFormImageScale">Ukuran / Zoom Foto</label>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                      <span id="menuFormImageScaleVal" class="menu-slider-val">100%</span>
+                      <button type="button" id="btnResetImageFraming" class="menu-reset-btn" onclick="resetMenuImageFraming()">Reset</button>
+                    </div>
+                  </div>
+                  <input type="range" id="menuFormImageScale" class="menu-range-input" min="60" max="180" step="5" value="100" oninput="updateMenuImagePreview()">
+                </div>
+
+                <div class="menu-slider-group">
+                  <div class="menu-slider-row">
+                    <label for="menuFormImagePosY">Posisi Vertikal (Atas / Bawah)</label>
+                    <span id="menuFormImagePosYVal" class="menu-slider-val">50%</span>
+                  </div>
+                  <input type="range" id="menuFormImagePosY" class="menu-range-input" min="0" max="100" step="1" value="50" oninput="updateMenuImagePreview()">
+                </div>
+              </div>
+            </div>
+          </section>
+
           <!-- RESEP BOM BUILDER -->
           <div style="border-top:1px dashed var(--color-border); padding-top:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -203,6 +270,6 @@ $isManagerOrOwner = has_role(['owner', 'manajer_pusat', 'manajer']);
     const initialIngredientsData = <?= json_encode($ingredients) ?>;
     const initialCategoriesData = <?= json_encode($categories) ?>;
   </script>
-  <script src="public/app.js"></script>
+  <script src="public/app.js?v=<?= filemtime(__DIR__ . '/public/app.js') ?>"></script>
 </body>
 </html>

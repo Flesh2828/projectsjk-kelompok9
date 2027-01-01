@@ -1,0 +1,5 @@
+# Blokir eksekusi skrip di direktori uploads demi keamanan
+<FilesMatch "\.(?i:php|phtml|php3|php4|php5|php7|php8|phar|pl|py|cgi|sh|exe)$">
+    Require all denied
+</FilesMatch>
+Options -Indexes -ExecCGI

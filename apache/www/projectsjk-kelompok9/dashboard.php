@@ -20,7 +20,8 @@ $outlets = $stmtOutlets->fetchAll();
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KopiKita - Dashboard Laba-Rugi & Konsolidasi (F06)</title>
+  <title>KopiKita - Dashboard Laba-Rugi & Konsolidasi</title>
+  <link rel="icon" type="image/jpeg" href="public/img/kopikita-logo.jpeg">
   <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
 </head>
 <body class="app-shell" style="overflow-y:auto;">
@@ -152,6 +153,6 @@ $outlets = $stmtOutlets->fetchAll();
   <script>
     const currentPhpUser = <?= json_encode($currentUser) ?>;
   </script>
-  <script src="public/app.js"></script>
+  <script src="public/app.js?v=<?= filemtime(__DIR__ . '/public/app.js') ?>"></script>
 </body>
 </html>

@@ -94,6 +94,7 @@ $centralConfig = [
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KopiKita — Pusat &amp; Distribusi (Head Office)</title>
+  <link rel="icon" type="image/jpeg" href="public/img/kopikita-logo.jpeg">
   <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
   <link rel="stylesheet" href="public/css/central.css?v=<?= filemtime(__DIR__ . '/public/css/central.css') ?>">
 </head>

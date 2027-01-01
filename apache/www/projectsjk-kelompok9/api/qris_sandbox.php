@@ -1108,6 +1108,9 @@ if ($method === 'GET' && $action === 'pay_page') {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KopiKita QRIS Sandbox — Simulasi E-Wallet</title>
+  <link rel="icon" type="image/jpeg" href="../public/img/kopikita-logo.jpeg">
+  <link rel="stylesheet" href="../public/css/kopikita-notify.css?v=<?= @filemtime(__DIR__ . '/../public/css/kopikita-notify.css') ?: 1 ?>">
+  <script src="../public/js/kopikita-notify.js?v=<?= @filemtime(__DIR__ . '/../public/js/kopikita-notify.js') ?: 1 ?>"></script>
   <style>
     :root {
       --bg: #f6f3ed;
@@ -1425,7 +1428,13 @@ if ($method === 'GET' && $action === 'pay_page') {
       });
 
       btnCancel.addEventListener('click', async () => {
-        if (!confirm('Batalkan pembayaran QRIS ini?')) return;
+        const ok = await KKNotify.confirm('Batalkan pembayaran QRIS ini?', {
+          title: 'Batalkan Pembayaran QRIS',
+          confirmText: 'Ya, Batalkan',
+          cancelText: 'Kembali',
+          danger: true
+        });
+        if (!ok) return;
         btnPay.disabled = true;
         btnCancel.disabled = true;
         try {

@@ -64,12 +64,16 @@ if (!empty($_SESSION['flash_error'])) {
     $flashError = (string)$_SESSION['flash_error'];
     unset($_SESSION['flash_error']);
 }
+$kkNotifyCssVer = @filemtime(__DIR__ . '/../public/css/kopikita-notify.css') ?: 1;
+$kkNotifyJsVer  = @filemtime(__DIR__ . '/../public/js/kopikita-notify.js') ?: 1;
 ?>
+<link rel="stylesheet" href="public/css/kopikita-notify.css?v=<?= $kkNotifyCssVer ?>">
+<script src="public/js/kopikita-notify.js?v=<?= $kkNotifyJsVer ?>"></script>
 <!-- Top Navigation Header -->
 <header class="top-navbar">
   <div class="top-navbar__left">
     <div class="brand-title">
-      <span class="brand-badge">☕</span>
+      <img src="public/img/kopikita-logo.jpeg" alt="Logo KopiKita" class="brand-logo-img">
       <span>KopiKita <small>| Multi-Outlet System</small></span>
     </div>
 

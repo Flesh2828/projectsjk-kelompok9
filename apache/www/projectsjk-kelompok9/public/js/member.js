@@ -6,6 +6,10 @@
 
   // Utility: simple toast
   function showToast(message, type = "info", duration = 3000) {
+    if (window.KKNotify && typeof window.KKNotify.toast === 'function') {
+      window.KKNotify.toast(message, type, { duration });
+      return;
+    }
     const toastContainer = $('#toast');
     if (!toastContainer) return;
     const toast = document.createElement('div');

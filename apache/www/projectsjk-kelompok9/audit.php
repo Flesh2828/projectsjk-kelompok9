@@ -35,6 +35,7 @@ $canChooseOutlet = $isOwner;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KopiKita - Audit Log & Stock Opname</title>
+    <link rel="icon" type="image/jpeg" href="public/img/kopikita-logo.jpeg">
     <link rel="stylesheet" href="public/css/style.css?v=<?= filemtime(__DIR__ . '/public/css/style.css') ?>">
     <link rel="stylesheet" href="public/css/audit.css?v=<?= filemtime(__DIR__ . '/public/css/audit.css') ?>">
 </head>
@@ -279,6 +280,6 @@ window.auditConfig = <?= json_encode([
 ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 </script>
 
-<script src="public/js/audit.js" defer></script>
+<script src="public/js/audit.js?v=<?= filemtime(__DIR__ . '/public/js/audit.js') ?>" defer></script>
 </body>
 </html>

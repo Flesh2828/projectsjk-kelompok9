@@ -64,14 +64,79 @@ const escapeHtmlText = (str) => {
     .replace(/'/g, '&#39;');
 };
 
+const getCategoryIcon = (categoryName) => {
+  const iconMap = {
+    'Coffee Espresso Based': '☕',
+    'Manual Brew': '🫖',
+    'Non-Coffee & Mocktails': '🍹',
+    'Pastry & Snacks': '🥐'
+  };
+  return iconMap[categoryName] || '☕';
+};
+
+const sanitizeImageFit = (val) => (String(val || '').toLowerCase() === 'contain' ? 'contain' : 'cover');
+
+const clampNumber = (val, min, max, fallback) => {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
+};
+
+const sanitizeMenuImgUrl = (url) => {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('blob:') || raw.startsWith('public/uploads/')) {
+    return raw;
+  }
+  return '';
+};
+
+window.handleMenuImgError = function(imgEl) {
+  if (!imgEl) return;
+  imgEl.style.display = 'none';
+  const wrap = imgEl.parentElement;
+  if (!wrap) return;
+  wrap.classList.remove('has-photo');
+  const fallback = wrap.querySelector('.menu-card__fallback-icon, .recipe-thumb-fallback');
+  if (fallback) {
+    fallback.style.display = 'inline-flex';
+  }
+};
+
+// State sementara editor foto pada modal recipes.php
+let menuModalExistingImageUrl = '';
+let menuModalObjectUrl = null;
+
+function revokeMenuPreviewObjectUrl() {
+  if (menuModalObjectUrl) {
+    URL.revokeObjectURL(menuModalObjectUrl);
+    menuModalObjectUrl = null;
+  }
+}
+
 // ==========================================
 // NATIVE MODAL SYSTEM (No Bootstrap JS Required)
 // ==========================================
+function syncModalScrollLock() {
+  const hasOpenModal = document.querySelectorAll('.native-modal.show').length > 0;
+  if (hasOpenModal) {
+    document.documentElement.classList.add('modal-open');
+    document.body.classList.add('modal-open');
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+  } else {
+    document.documentElement.classList.remove('modal-open', 'no-scroll');
+    document.body.classList.remove('modal-open', 'no-scroll');
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+  }
+}
+
 window.openModal = function(id) {
   const modal = document.getElementById(id);
   if (modal) {
     modal.classList.add('show');
-    document.body.style.overflow = 'hidden';
+    syncModalScrollLock();
   }
 };
 
@@ -79,9 +144,22 @@ window.closeModal = function(id) {
   const modal = document.getElementById(id);
   if (modal) {
     modal.classList.remove('show');
-    document.body.style.overflow = '';
   }
+  if (id === 'menuFormModal' && typeof revokeMenuPreviewObjectUrl === 'function') {
+    revokeMenuPreviewObjectUrl();
+  }
+  syncModalScrollLock();
 };
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const openModals = document.querySelectorAll('.native-modal.show');
+  if (openModals.length === 0) return;
+  const topModal = openModals[openModals.length - 1];
+  if (topModal && topModal.id) {
+    window.closeModal(topModal.id);
+  }
+});
 
 // Polyfill window.bootstrap.Modal for backwards compatibility
 window.bootstrap = window.bootstrap || {};
@@ -92,14 +170,14 @@ window.bootstrap.Modal = class {
   show() {
     if (this.el) {
       this.el.classList.add('show');
-      document.body.style.overflow = 'hidden';
+      syncModalScrollLock();
     }
   }
   hide() {
     if (this.el) {
       this.el.classList.remove('show');
-      document.body.style.overflow = '';
     }
+    syncModalScrollLock();
   }
   static getInstance(el) {
     const element = typeof el === 'string' ? document.getElementById(el) : el;
@@ -209,6 +287,11 @@ document.addEventListener('DOMContentLoaded', () => {
   if (hasAlerts) {
     loadCriticalAlerts();
   }
+
+  const menuCatSelect = document.getElementById('menuFormCategory');
+  if (menuCatSelect) {
+    menuCatSelect.addEventListener('change', () => updateMenuImagePreview());
+  }
 });
 
 // Load Categories
@@ -297,34 +380,37 @@ function renderMenuGrid(products) {
     card.className = 'menu-card';
     card.onclick = () => addToCart(p.id);
 
-    const iconMap = {
-      'Coffee Espresso Based': '☕',
-      'Manual Brew': '🫖',
-      'Non-Coffee & Mocktails': '🍹',
-      'Pastry & Snacks': '🥐'
-    };
-    const icon = iconMap[p.category_name] || '☕';
+    const icon = getCategoryIcon(p.category_name);
+    const imgSrc = sanitizeMenuImgUrl(p.image_url);
+    const imgFit = sanitizeImageFit(p.image_fit);
+    const imgScale = clampNumber(p.image_scale, 60, 180, 100);
+    const imgPosY = clampNumber(p.image_pos_y, 0, 100, 50);
+    const visualClass = imgSrc ? 'menu-card__visual has-photo' : 'menu-card__visual';
+    const mediaHtml = imgSrc
+      ? `<img class="menu-card__img" src="${escapeHtmlText(imgSrc)}" alt="${escapeHtmlText(p.name)}" loading="lazy" style="object-fit:${imgFit}; object-position:50% ${imgPosY}%; transform:scale(${(imgScale / 100).toFixed(2)});" onerror="handleMenuImgError(this)">
+         <span class="icon menu-card__fallback-icon" style="display:none;">${icon}</span>`
+      : `<span class="icon menu-card__fallback-icon">${icon}</span>`;
+
     const marginBadgeHtml = (canViewFinancialMetrics() && p.margin_pct !== undefined && p.margin_pct !== null)
-      ? `<span class="menu-card__margin-badge" title="Estimasi Margin Laba Kotor">+${p.margin_pct}%</span>`
+      ? `<span class="menu-card__margin-badge" title="Estimasi Margin Laba Kotor">+${escapeHtmlText(p.margin_pct)}%</span>`
       : '';
 
     card.innerHTML = `
-      <div class="menu-card__visual">
-        <span class="category-badge-pill">${p.category_name || 'Menu'}</span>
-        <span class="icon">${icon}</span>
-        <span class="sku-code">${p.code}</span>
+      <div class="${visualClass}">
+        <span class="category-badge-pill">${escapeHtmlText(p.category_name || 'Menu')}</span>
+        ${mediaHtml}
       </div>
       <div class="menu-card__body">
         <div>
-          <h3 class="menu-card__title">${p.name}</h3>
-          <p class="menu-card__desc">${p.description || ''}</p>
+          <h3 class="menu-card__title">${escapeHtmlText(p.name)}</h3>
+          <p class="menu-card__desc">${escapeHtmlText(p.description || '')}</p>
         </div>
         <div class="menu-card__footer">
           <div class="menu-card__price-row">
             <span class="menu-card__price">${formatRupiah(p.price)}</span>
             ${marginBadgeHtml}
           </div>
-          <button class="btn-add-item" onclick="event.stopPropagation(); addToCart(${p.id})">
+          <button class="btn-add-item" onclick="event.stopPropagation(); addToCart(${Number(p.id)})">
             + Tambah
           </button>
         </div>
@@ -343,7 +429,8 @@ function filterMenu() {
   const category = catEl ? catEl.value : 'all';
 
   const filtered = allProducts.filter(p => {
-    const matchQuery = p.name.toLowerCase().includes(query) || p.code.toLowerCase().includes(query);
+    const matchQuery = String(p.name || '').toLowerCase().includes(query)
+      || String(p.category_name || '').toLowerCase().includes(query);
     const matchCat = (category === 'all' || p.category_name === category);
     return matchQuery && matchCat;
   });
@@ -634,9 +721,21 @@ function removeVoucher() {
   renderCart();
 }
 
-function clearCart() {
+async function clearCart() {
+  if (cart.length === 0) {
+    KKNotify.toast('Keranjang belanja sudah kosong.', 'info');
+    return;
+  }
+  const ok = await KKNotify.confirm('Kosongkan seluruh item di keranjang belanja?', {
+    title: 'Kosongkan Keranjang',
+    confirmText: 'Ya, Kosongkan',
+    cancelText: 'Batal',
+    danger: true
+  });
+  if (!ok) return;
   cart = [];
   renderCart();
+  KKNotify.toast('Keranjang belanja berhasil dikosongkan.', 'info');
 }
 
 function renderCart() {
@@ -735,7 +834,7 @@ function calculateChange() {
 // Checkout POS process (F02, F03, F04 + Member & Voucher)
 async function processCheckout() {
   if (cart.length === 0) {
-    alert('Keranjang belanja masih kosong!');
+    KKNotify.toast('Keranjang belanja masih kosong!', 'warning');
     return;
   }
 
@@ -745,14 +844,14 @@ async function processCheckout() {
   if (!selectedMember && pendingMemberQuery !== '') {
     await lookupMember();
     if (!selectedMember) {
-      alert(`Member "${pendingMemberQuery}" tidak ditemukan. Perbaiki nomor HP/kode member atau kosongkan kolom member untuk lanjut sebagai Walk-in.`);
+      KKNotify.toast(`Member "${pendingMemberQuery}" tidak ditemukan. Perbaiki nomor HP/kode member atau kosongkan kolom member untuk lanjut sebagai Walk-in.`, 'warning', { duration: 4800 });
       return;
     }
   }
 
   const totals = getCartTotals();
   if (appliedVoucher && totals.voucherWarning) {
-    alert(`Voucher ${appliedVoucher.voucher_code} belum bisa digunakan:\n${totals.voucherWarning}\n\nTambahkan item atau klik "Batal" pada voucher.`);
+    KKNotify.toast(`Voucher ${appliedVoucher.voucher_code} belum bisa digunakan:\n${totals.voucherWarning}\n\nTambahkan item atau klik "Batal" pada voucher.`, 'warning', { duration: 5000 });
     return;
   }
 
@@ -764,7 +863,7 @@ async function processCheckout() {
   const cashGiven = cashGivenInput ? (parseFloat(cashGivenInput.value) || 0) : 0;
 
   if (paymentMethod === 'cash' && cashGiven > 0 && cashGiven < totals.finalTotal) {
-    alert(`Uang diterima (${formatRupiah(cashGiven)}) kurang dari total bayar (${formatRupiah(totals.finalTotal)}).`);
+    KKNotify.toast(`Uang diterima (${formatRupiah(cashGiven)}) kurang dari total bayar (${formatRupiah(totals.finalTotal)}).`, 'warning');
     return;
   }
 
@@ -792,7 +891,7 @@ async function processCheckout() {
 
     const data = await res.json();
     if (!res.ok) {
-      alert(`Gagal transaksi: ${data.error || 'Terjadi kesalahan.'}`);
+      KKNotify.toast(`Gagal transaksi: ${data.error || 'Terjadi kesalahan.'}`, 'error');
       return;
     }
 
@@ -812,7 +911,7 @@ async function processCheckout() {
       console.warn('⚠️ Alert Stok Kritis Terpicu:', data.critical_alerts);
     }
   } catch (err) {
-    alert(`Terjadi kesalahan server: ${err.message}`);
+    KKNotify.toast(`Terjadi kesalahan server: ${err.message}`, 'error');
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -1035,27 +1134,44 @@ function renderRecipeTable(products) {
       ? `<td style="font-weight:700; color:var(--color-danger);">${formatRupiah(p.dynamic_hpp)}</td>`
       : `<td><span style="color:var(--color-text-muted);">Terbatas (RBAC)</span></td>`;
     const marginCellHtml = hasFinancialData
-      ? `<td><span class="menu-card__margin-badge">+${formatRupiah(p.gross_margin)} (${p.margin_pct}%)</span></td>`
+      ? `<td><span class="menu-card__margin-badge">+${formatRupiah(p.gross_margin)} (${escapeHtmlText(p.margin_pct)}%)</span></td>`
       : `<td><span style="color:var(--color-text-muted);">Terbatas (RBAC)</span></td>`;
+
+    const icon = getCategoryIcon(p.category_name);
+    const imgSrc = sanitizeMenuImgUrl(p.image_url);
+    const imgFit = sanitizeImageFit(p.image_fit);
+    const imgScale = clampNumber(p.image_scale, 60, 180, 100);
+    const imgPosY = clampNumber(p.image_pos_y, 0, 100, 50);
+    const thumbHtml = imgSrc
+      ? `<div class="recipe-menu-thumb">
+           <img src="${escapeHtmlText(imgSrc)}" alt="${escapeHtmlText(p.name)}" loading="lazy" style="object-fit:${imgFit}; object-position:50% ${imgPosY}%; transform:scale(${(imgScale / 100).toFixed(2)});" onerror="handleMenuImgError(this)">
+           <span class="recipe-thumb-fallback" style="display:none;">${icon}</span>
+         </div>`
+      : `<div class="recipe-menu-thumb"><span class="recipe-thumb-fallback">${icon}</span></div>`;
 
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td><code>${p.code}</code></td>
-      <td style="font-weight:700;">${p.name}</td>
-      <td><span class="status-pill">${p.category_name || '-'}</span></td>
+      <td><code>${escapeHtmlText(p.code)}</code></td>
+      <td>
+        <div class="recipe-menu-cell">
+          ${thumbHtml}
+          <span style="font-weight:700;">${escapeHtmlText(p.name)}</span>
+        </div>
+      </td>
+      <td><span class="status-pill">${escapeHtmlText(p.category_name || '-')}</span></td>
       <td style="font-weight:700; color:var(--color-primary);">${formatRupiah(p.price)}</td>
       ${hppCellHtml}
       ${marginCellHtml}
       <td>
         <div style="display:flex; gap:6px; align-items:center;">
-          <button class="filter-pill" style="padding:4px 10px;" onclick="showRecipeDetail(${p.id})" title="Lihat Takaran BOM">
+          <button class="filter-pill" style="padding:4px 10px;" onclick="showRecipeDetail(${Number(p.id)})" title="Lihat Takaran BOM">
             👁️ Detail
           </button>
           ${isManagerOrOwner ? `
-            <button class="filter-pill" style="padding:4px 10px; color:var(--color-primary);" onclick="openEditMenuModal(${p.id})" title="Edit Menu & Resep">
+            <button class="filter-pill" style="padding:4px 10px; color:var(--color-primary);" onclick="openEditMenuModal(${Number(p.id)})" title="Edit Menu & Resep">
               ✏️ Edit
             </button>
-            <button class="filter-pill" style="padding:4px 10px; color:var(--color-danger);" onclick="deleteMenu(${p.id}, '${escapeHtml(p.name)}')" title="Hapus/Arsipkan Menu">
+            <button class="filter-pill" style="padding:4px 10px; color:var(--color-danger);" onclick="deleteMenu(${Number(p.id)}, '${escapeHtml(p.name)}')" title="Hapus/Arsipkan Menu">
               🗑️
             </button>
           ` : ''}
@@ -1084,9 +1200,9 @@ async function showRecipeDetail(productId) {
         data.recipes.forEach(r => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
-            <td><strong>${r.ingredient_name}</strong> <small style="color:var(--color-text-muted);">(${r.ingredient_sku || ''})</small></td>
-            <td>${r.dosage} ${r.unit}</td>
-            <td>${formatRupiah(r.cost_per_unit)} / ${r.unit}</td>
+            <td><strong>${escapeHtmlText(r.ingredient_name)}</strong> <small style="color:var(--color-text-muted);">(${escapeHtmlText(r.ingredient_sku || '')})</small></td>
+            <td>${escapeHtmlText(r.dosage)} ${escapeHtmlText(r.unit)}</td>
+            <td>${formatRupiah(r.cost_per_unit)} / ${escapeHtmlText(r.unit)}</td>
             <td style="font-weight:700;">${formatRupiah(r.subtotal_cost)}</td>
           `;
           tbody.appendChild(tr);
@@ -1099,7 +1215,131 @@ async function showRecipeDetail(productId) {
 
     openModal('recipeModal');
   } catch (err) {
-    alert('Gagal mengambil data BOM: ' + err.message);
+    KKNotify.toast('Gagal mengambil data BOM: ' + err.message, 'error');
+  }
+}
+
+// ==========================================
+// EDITOR FOTO & FRAMING KATALOG (recipes.php)
+// ==========================================
+function setMenuImageFit(fit) {
+  const safeFit = sanitizeImageFit(fit);
+  const input = document.getElementById('menuFormImageFit');
+  if (input) input.value = safeFit;
+
+  const btnCover = document.getElementById('btnFitCover');
+  const btnContain = document.getElementById('btnFitContain');
+  if (btnCover) btnCover.classList.toggle('active', safeFit === 'cover');
+  if (btnContain) btnContain.classList.toggle('active', safeFit === 'contain');
+
+  updateMenuImagePreview();
+}
+
+function resetMenuImageFraming() {
+  const scaleInput = document.getElementById('menuFormImageScale');
+  const posYInput = document.getElementById('menuFormImagePosY');
+  if (scaleInput) scaleInput.value = '100';
+  if (posYInput) posYInput.value = '50';
+  setMenuImageFit('cover');
+}
+
+function onMenuImageFileChange(inputEl) {
+  const hint = document.getElementById('menuFormImageHint');
+  const removeFlag = document.getElementById('menuFormRemoveImage');
+  const file = inputEl && inputEl.files && inputEl.files[0] ? inputEl.files[0] : null;
+
+  if (!file) {
+    revokeMenuPreviewObjectUrl();
+    updateMenuImagePreview();
+    return;
+  }
+
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!allowedTypes.includes(String(file.type || '').toLowerCase())) {
+    KKNotify.toast('Format foto tidak didukung. Pilih file JPG, PNG, atau WEBP.', 'warning');
+    inputEl.value = '';
+    revokeMenuPreviewObjectUrl();
+    updateMenuImagePreview();
+    return;
+  }
+
+  const maxBytes = 3 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    KKNotify.toast('Ukuran foto melebihi batas maksimal 3 MB.', 'warning');
+    inputEl.value = '';
+    revokeMenuPreviewObjectUrl();
+    updateMenuImagePreview();
+    return;
+  }
+
+  revokeMenuPreviewObjectUrl();
+  menuModalObjectUrl = URL.createObjectURL(file);
+  if (removeFlag) removeFlag.value = '0';
+  if (hint) hint.textContent = `File dipilih: ${file.name} (${(file.size / 1024).toFixed(0)} KB)`;
+  updateMenuImagePreview();
+}
+
+function removeMenuImageSelection() {
+  const fileInput = document.getElementById('menuFormImage');
+  const removeFlag = document.getElementById('menuFormRemoveImage');
+  const hint = document.getElementById('menuFormImageHint');
+
+  revokeMenuPreviewObjectUrl();
+  if (fileInput) fileInput.value = '';
+  if (removeFlag) removeFlag.value = '1';
+  if (hint) hint.textContent = 'Foto akan dihapus saat menu disimpan (kembali ke ikon default).';
+  updateMenuImagePreview();
+}
+
+function updateMenuImagePreview() {
+  const box = document.getElementById('menuImgPreviewBox');
+  const img = document.getElementById('menuImgPreview');
+  const fallback = document.getElementById('menuImgPreviewFallback');
+  const catBadge = document.getElementById('menuImgPreviewCategory');
+  const catSelect = document.getElementById('menuFormCategory');
+  const fitInput = document.getElementById('menuFormImageFit');
+  const scaleInput = document.getElementById('menuFormImageScale');
+  const posYInput = document.getElementById('menuFormImagePosY');
+  const scaleVal = document.getElementById('menuFormImageScaleVal');
+  const posYVal = document.getElementById('menuFormImagePosYVal');
+  const removeFlag = document.getElementById('menuFormRemoveImage');
+  const removeBtn = document.getElementById('btnRemoveMenuImage');
+
+  if (!box || !img || !fallback) return;
+
+  const catLabel = catSelect && catSelect.options[catSelect.selectedIndex]
+    ? catSelect.options[catSelect.selectedIndex].textContent.trim()
+    : 'Kategori Menu';
+  if (catBadge) catBadge.textContent = catLabel;
+  fallback.textContent = getCategoryIcon(catLabel);
+
+  const fit = sanitizeImageFit(fitInput ? fitInput.value : 'cover');
+  const scale = clampNumber(scaleInput ? scaleInput.value : 100, 60, 180, 100);
+  const posY = clampNumber(posYInput ? posYInput.value : 50, 0, 100, 50);
+
+  if (scaleVal) scaleVal.textContent = `${scale}%`;
+  if (posYVal) posYVal.textContent = `${posY}%`;
+
+  const isRemoved = removeFlag && removeFlag.value === '1';
+  const activeSrc = menuModalObjectUrl || (!isRemoved ? sanitizeMenuImgUrl(menuModalExistingImageUrl) : '');
+
+  if (activeSrc) {
+    box.classList.add('has-photo');
+    if (img.getAttribute('src') !== activeSrc) {
+      img.setAttribute('src', activeSrc);
+    }
+    img.style.display = 'block';
+    img.style.objectFit = fit;
+    img.style.objectPosition = `50% ${posY}%`;
+    img.style.transform = `scale(${(scale / 100).toFixed(2)})`;
+    fallback.style.display = 'none';
+    if (removeBtn) removeBtn.style.display = 'inline-flex';
+  } else {
+    box.classList.remove('has-photo');
+    img.style.display = 'none';
+    img.removeAttribute('src');
+    fallback.style.display = 'inline-flex';
+    if (removeBtn) removeBtn.style.display = 'none';
   }
 }
 
@@ -1111,6 +1351,16 @@ function openCreateMenuModal() {
   document.getElementById('menuFormCode').value = '';
   document.getElementById('menuFormPrice').value = '';
   document.getElementById('menuFormDesc').value = '';
+
+  revokeMenuPreviewObjectUrl();
+  menuModalExistingImageUrl = '';
+  const fileInput = document.getElementById('menuFormImage');
+  if (fileInput) fileInput.value = '';
+  const removeFlag = document.getElementById('menuFormRemoveImage');
+  if (removeFlag) removeFlag.value = '0';
+  const hint = document.getElementById('menuFormImageHint');
+  if (hint) hint.textContent = 'Kosongkan untuk memakai ikon default kategori.';
+  resetMenuImageFraming();
 
   const container = document.getElementById('menuFormRecipeContainer');
   if (container) {
@@ -1139,6 +1389,24 @@ async function openEditMenuModal(productId) {
       document.getElementById('menuFormCategory').value = data.product.category_id;
     }
 
+    revokeMenuPreviewObjectUrl();
+    menuModalExistingImageUrl = sanitizeMenuImgUrl(data.product.image_url);
+    const fileInput = document.getElementById('menuFormImage');
+    if (fileInput) fileInput.value = '';
+    const removeFlag = document.getElementById('menuFormRemoveImage');
+    if (removeFlag) removeFlag.value = '0';
+    const scaleInput = document.getElementById('menuFormImageScale');
+    if (scaleInput) scaleInput.value = String(clampNumber(data.product.image_scale, 60, 180, 100));
+    const posYInput = document.getElementById('menuFormImagePosY');
+    if (posYInput) posYInput.value = String(clampNumber(data.product.image_pos_y, 0, 100, 50));
+    const hint = document.getElementById('menuFormImageHint');
+    if (hint) {
+      hint.textContent = menuModalExistingImageUrl
+        ? 'Biarkan kosong untuk mempertahankan foto saat ini, atau pilih file baru untuk mengganti.'
+        : 'Belum ada foto menu. Upload JPG/PNG/WEBP atau biarkan kosong untuk ikon default.';
+    }
+    setMenuImageFit(data.product.image_fit || 'cover');
+
     const container = document.getElementById('menuFormRecipeContainer');
     if (container) {
       container.innerHTML = '';
@@ -1154,7 +1422,7 @@ async function openEditMenuModal(productId) {
     recalculateModalHpp();
     openModal('menuFormModal');
   } catch (err) {
-    alert('Gagal mengambil data menu untuk diedit: ' + err.message);
+    KKNotify.toast('Gagal mengambil data menu untuk diedit: ' + err.message, 'error');
   }
 }
 
@@ -1247,7 +1515,7 @@ function recalculateModalHpp() {
   }
 }
 
-// Submit Create / Edit Menu
+// Submit Create / Edit Menu (FormData mendukung upload foto + framing)
 async function submitMenuForm() {
   const id = parseInt(document.getElementById('menuFormId').value || '0', 10);
   const name = document.getElementById('menuFormName').value.trim();
@@ -1255,9 +1523,15 @@ async function submitMenuForm() {
   const code = document.getElementById('menuFormCode').value.trim();
   const price = parseFloat(document.getElementById('menuFormPrice').value || '0');
   const description = document.getElementById('menuFormDesc').value.trim();
+  const imageFit = sanitizeImageFit(document.getElementById('menuFormImageFit')?.value || 'cover');
+  const imageScale = clampNumber(document.getElementById('menuFormImageScale')?.value || 100, 60, 180, 100);
+  const imagePosY = clampNumber(document.getElementById('menuFormImagePosY')?.value || 50, 0, 100, 50);
+  const removeImage = document.getElementById('menuFormRemoveImage')?.value === '1' ? '1' : '0';
+  const fileInput = document.getElementById('menuFormImage');
+  const imageFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
 
   if (!name) {
-    alert('Nama menu wajib diisi!');
+    KKNotify.toast('Nama menu wajib diisi!', 'warning');
     return;
   }
 
@@ -1273,42 +1547,54 @@ async function submitMenuForm() {
   });
 
   const action = id > 0 ? 'update' : 'create';
-  const payload = {
-    id: id,
-    name: name,
-    category_id: categoryId,
-    code: code,
-    price: price,
-    description: description,
-    recipes: recipes
-  };
+  const formData = new FormData();
+  formData.append('id', String(id));
+  formData.append('name', name);
+  formData.append('category_id', String(categoryId));
+  formData.append('code', code);
+  formData.append('price', String(price));
+  formData.append('description', description);
+  formData.append('recipes', JSON.stringify(recipes));
+  formData.append('image_fit', imageFit);
+  formData.append('image_scale', String(imageScale));
+  formData.append('image_pos_y', String(imagePosY));
+  formData.append('remove_image', removeImage);
+  if (imageFile) {
+    formData.append('image', imageFile);
+  }
 
   try {
     const res = await fetch(apiUrl(`api/products.php?action=${action}`), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: formData
     });
 
     const data = await res.json();
-    if (!res.ok) {
-      alert(`Gagal: ${data.error}`);
+    if (!res.ok || data.success === false) {
+      KKNotify.toast(data.error || data.message || 'Gagal menyimpan menu.', 'error');
       return;
     }
 
-    alert('✅ ' + data.message);
+    KKNotify.toast(data.message || 'Menu berhasil disimpan.', 'success');
+    revokeMenuPreviewObjectUrl();
     closeModal('menuFormModal');
 
     // Reload products & menu grid
     await loadProducts();
   } catch (err) {
-    alert('Terjadi kesalahan server: ' + err.message);
+    KKNotify.toast('Terjadi kesalahan server: ' + err.message, 'error');
   }
 }
 
 // Delete Menu
 async function deleteMenu(productId, menuName) {
-  if (!confirm(`Apakah Anda yakin ingin menghapus/menonaktifkan menu "${menuName}"?`)) {
+  const ok = await KKNotify.confirm(`Apakah Anda yakin ingin menghapus/menonaktifkan menu "${menuName}"?`, {
+    title: 'Hapus Menu',
+    confirmText: 'Ya, Hapus',
+    cancelText: 'Batal',
+    danger: true
+  });
+  if (!ok) {
     return;
   }
 
@@ -1321,14 +1607,14 @@ async function deleteMenu(productId, menuName) {
 
     const data = await res.json();
     if (!res.ok) {
-      alert(`Gagal: ${data.error}`);
+      KKNotify.toast(data.error || 'Gagal menghapus menu.', 'error');
       return;
     }
 
-    alert('✅ ' + data.message);
+    KKNotify.toast(data.message || 'Menu berhasil dihapus.', 'success');
     await loadProducts();
   } catch (err) {
-    alert('Terjadi kesalahan: ' + err.message);
+    KKNotify.toast('Terjadi kesalahan: ' + err.message, 'error');
   }
 }
 
@@ -1413,7 +1699,7 @@ async function submitCreateIngredient() {
   const outletId = filterEl ? parseInt(filterEl.value, 10) : currentUser.outlet_id;
 
   if (!name) {
-    alert('Nama bahan baku wajib diisi!');
+    KKNotify.toast('Nama bahan baku wajib diisi!', 'warning');
     return;
   }
 
@@ -1435,18 +1721,18 @@ async function submitCreateIngredient() {
 
     const data = await res.json();
     if (!res.ok) {
-      alert(`Gagal: ${data.error}`);
+      KKNotify.toast(data.error || 'Gagal menambahkan bahan baku.', 'error');
       return;
     }
 
-    alert('✅ ' + data.message);
+    KKNotify.toast(data.message || 'Bahan baku berhasil ditambahkan.', 'success');
     closeModal('createIngredientModal');
 
     await loadInventory();
     await loadProducts();
     await loadCriticalAlerts();
   } catch (err) {
-    alert('Terjadi kesalahan: ' + err.message);
+    KKNotify.toast('Terjadi kesalahan: ' + err.message, 'error');
   }
 }
 
@@ -1480,7 +1766,7 @@ async function submitEditIngredient() {
   const outletId = filterEl ? parseInt(filterEl.value, 10) : currentUser.outlet_id;
 
   if (!name || !unit) {
-    alert('Nama dan satuan bahan baku wajib diisi!');
+    KKNotify.toast('Nama dan satuan bahan baku wajib diisi!', 'warning');
     return;
   }
 
@@ -1504,24 +1790,30 @@ async function submitEditIngredient() {
 
     const data = await res.json();
     if (!res.ok) {
-      alert(`Gagal: ${data.error}`);
+      KKNotify.toast(data.error || 'Gagal memperbarui bahan baku.', 'error');
       return;
     }
 
-    alert('✅ ' + data.message);
+    KKNotify.toast(data.message || 'Bahan baku berhasil diperbarui.', 'success');
     closeModal('editIngredientModal');
 
     await loadInventory();
     await loadProducts();
     await loadCriticalAlerts();
   } catch (err) {
-    alert('Terjadi kesalahan: ' + err.message);
+    KKNotify.toast('Terjadi kesalahan: ' + err.message, 'error');
   }
 }
 
 // Delete Bahan Baku
 async function deleteIngredient(ingId, ingName) {
-  if (!confirm(`Hapus bahan baku "${ingName}" dari sistem?\n(Perhatian: Hanya dapat dihapus jika tidak sedang digunakan di resep menu)`)) {
+  const ok = await KKNotify.confirm(`Hapus bahan baku "${ingName}" dari sistem?\nPerhatian: Hanya dapat dihapus jika tidak sedang digunakan di resep menu.`, {
+    title: 'Hapus Bahan Baku',
+    confirmText: 'Ya, Hapus',
+    cancelText: 'Batal',
+    danger: true
+  });
+  if (!ok) {
     return;
   }
 
@@ -1534,16 +1826,16 @@ async function deleteIngredient(ingId, ingName) {
 
     const data = await res.json();
     if (!res.ok) {
-      alert(`Gagal: ${data.error}`);
+      KKNotify.toast(data.error || 'Gagal menghapus bahan baku.', 'error');
       return;
     }
 
-    alert('✅ ' + data.message);
+    KKNotify.toast(data.message || 'Bahan baku berhasil dihapus.', 'success');
     await loadInventory();
     await loadProducts();
     await loadCriticalAlerts();
   } catch (err) {
-    alert('Terjadi kesalahan: ' + err.message);
+    KKNotify.toast('Terjadi kesalahan: ' + err.message, 'error');
   }
 }
 
@@ -1613,7 +1905,7 @@ async function submitRestock() {
   const notes = notesInput ? notesInput.value : '';
 
   if (!quantity || quantity <= 0) {
-    alert('Harap masukkan jumlah restok yang valid!');
+    KKNotify.toast('Harap masukkan jumlah restok yang valid!', 'warning');
     return;
   }
 
@@ -1633,11 +1925,11 @@ async function submitRestock() {
 
     const data = await res.json();
     if (!res.ok) {
-      alert(`Gagal: ${data.error}`);
+      KKNotify.toast(data.error || 'Gagal mencatat restok.', 'error');
       return;
     }
 
-    alert('✅ ' + data.message);
+    KKNotify.toast(data.message || 'Stok berhasil direstok.', 'success');
     closeModal('restockModal');
 
     if (qtyInput) qtyInput.value = '';
@@ -1648,7 +1940,7 @@ async function submitRestock() {
     await loadProducts();
     await loadCriticalAlerts();
   } catch (err) {
-    alert('Terjadi kesalahan: ' + err.message);
+    KKNotify.toast('Terjadi kesalahan: ' + err.message, 'error');
   }
 }
 

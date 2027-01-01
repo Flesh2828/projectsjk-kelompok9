@@ -213,7 +213,7 @@
       const res = await fetch(`api/transactions.php?action=detail&id=${encodeURIComponent(txId)}`);
       const tx = await res.json();
       if (!res.ok) {
-        alert(tx.error || 'Gagal memuat detail transaksi.');
+        KKNotify.toast(tx.error || 'Gagal memuat detail transaksi.', 'error');
         dialog.close();
         return;
       }
@@ -261,10 +261,11 @@
         detPointsRow.style.display = 'none';
       }
 
+      const hideProductCode = ['kasir', 'barista'].includes(String(config.role || '').toLowerCase());
       const itemsBody = document.getElementById('detItemsBody');
       itemsBody.innerHTML = (tx.items || []).map((it) => `
         <tr>
-          <th>${esc(it.name)} <div style="font-size:10px; color:var(--color-text-muted);">${esc(it.code)}</div></th>
+          <th>${esc(it.name)}${hideProductCode ? '' : ` <div style="font-size:10px; color:var(--color-text-muted);">${esc(it.code)}</div>`}</th>
           <td data-label="Qty">${Number(it.quantity)}</td>
           <td data-label="Harga">${esc(fmtRp(it.unit_price))}</td>
           <td data-label="Subtotal" style="font-weight:700;">${esc(fmtRp(it.subtotal))}</td>
@@ -326,7 +327,7 @@
       loading.style.display = 'none';
       content.style.display = 'grid';
     } catch (err) {
-      alert(`Gagal memuat rincian: ${err.message}`);
+      KKNotify.toast(`Gagal memuat rincian: ${err.message}`, 'error');
       dialog.close();
     }
   }
