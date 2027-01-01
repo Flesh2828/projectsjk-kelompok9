@@ -17,5 +17,6 @@ Thumbs.db
 # P22: rahasia Garage dan file backup
 storage/garage.toml
 *.sql
+!apache/www/projectsjk-kelompok9/database/**/*.sql
 *.sql.gz
 backup.ps1
