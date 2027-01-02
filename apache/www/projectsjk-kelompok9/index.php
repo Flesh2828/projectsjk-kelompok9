@@ -96,74 +96,69 @@ $rbacRoles = get_rbac_matrix();
     .staff-login-brand {
       background: linear-gradient(155deg, var(--color-primary-darker) 0%, var(--color-primary-dark) 58%, var(--color-primary) 100%);
       color: #ffffff;
-      padding: 36px 32px;
+      padding: 48px 40px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 24px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
     }
 
-    .staff-brand-top {
+    .staff-login-logo-wrap {
+      width: 156px;
+      height: 156px;
+      border-radius: 50%;
+      background: #faf5ee;
+      overflow: hidden;
       display: flex;
       align-items: center;
-      gap: 12px;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28), 0 0 0 4px rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
     }
 
     .staff-login-logo {
-      width: 76px;
-      height: 76px;
+      width: 100%;
+      height: 100%;
       object-fit: cover;
-      border-radius: 14px;
-      background: #faf5ee;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
-      flex-shrink: 0;
       display: block;
     }
 
-    .staff-login-brand h1 {
-      font-size: 26px;
-      font-weight: 800;
+    .staff-brand-name {
+      margin-top: 20px;
+      font-size: 2.125rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.15;
       letter-spacing: -0.4px;
-      line-height: 1.2;
-      margin-bottom: 10px;
+    }
+
+    .staff-brand-tagline {
+      margin-top: 4px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.78);
+      line-height: 1.4;
+    }
+
+    .staff-login-brand h1 {
+      margin-top: 32px;
+      margin-bottom: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.3;
+      letter-spacing: -0.3px;
+      max-width: 360px;
     }
 
     .staff-login-brand p {
-      font-size: 13px;
-      color: var(--color-accent-sand);
+      margin-top: 12px;
+      margin-bottom: 0;
+      font-size: 0.92rem;
       line-height: 1.6;
-    }
-
-    .role-summary-box {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: var(--radius-lg);
-      padding: 14px 16px;
-    }
-
-    .role-summary-title {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: var(--color-primary-light);
-      margin-bottom: 10px;
-    }
-
-    .role-chip-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .role-info-chip {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: var(--radius-full);
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #ffffff;
+      color: rgba(255, 255, 255, 0.78);
+      max-width: 400px;
     }
 
     .staff-login-form-pane {
@@ -270,14 +265,32 @@ $rbacRoles = get_rbac_matrix();
       color: #ffffff;
     }
 
-    @media (max-width: 760px) {
+    @media (max-width: 767px) {
       .staff-login-shell {
         grid-template-columns: 1fr;
       }
 
-      .staff-login-brand,
+      .staff-login-brand {
+        padding: 32px 24px;
+      }
+
+      .staff-login-logo-wrap {
+        width: 115px;
+        height: 115px;
+      }
+
+      .staff-brand-name {
+        margin-top: 16px;
+        font-size: 1.75rem;
+      }
+
+      .staff-login-brand h1 {
+        margin-top: 22px;
+        font-size: 1.3rem;
+      }
+
       .staff-login-form-pane {
-        padding: 24px 20px;
+        padding: 28px 20px;
       }
 
       .member-portal-card {
@@ -290,45 +303,20 @@ $rbacRoles = get_rbac_matrix();
 <body class="staff-login-page">
 
   <main class="staff-login-shell">
-    <!-- Panel Kiri: Identitas KopiKita & Informasi Stakeholder -->
+    <!-- Panel Kiri: Identitas Resmi KopiKita -->
     <section class="staff-login-brand" aria-label="Informasi Sistem KopiKita">
-      <div>
-        <div class="staff-brand-top" style="margin-bottom:26px;">
-          <img src="public/img/kopikita-logo.jpeg" alt="Logo KopiKita" class="staff-login-logo">
-          <div>
-            <div style="font-size:18px; font-weight:800; line-height:1.1;">KopiKita</div>
-            <div style="font-size:11px; color:var(--color-accent-sand);">Multi-Outlet Operations System</div>
-          </div>
-        </div>
-
-        <h1>Portal Operasional Staf &amp; Manajemen</h1>
-        <p>
-          Masuk dengan akun kerja terdaftar Anda untuk mengakses modul POS Kasir,
-          Resep &amp; HPP Dinamis, Inventori Stok, atau Dashboard Laba-Rugi sesuai hak akses RBAC.
-        </p>
+      <div class="staff-login-logo-wrap">
+        <img src="public/img/kopikita-logo.jpeg" alt="Logo KopiKita" class="staff-login-logo">
       </div>
 
-      <div class="role-summary-box">
-        <div class="role-summary-title"><?= count($rbacRoles) ?> Peran Stakeholder Terdaftar (RBAC Ketat)</div>
-        <div class="role-chip-grid">
-          <?php foreach ($rbacRoles as $roleKey => $meta): ?>
-            <span class="role-info-chip"><?= htmlspecialchars($meta['label'], ENT_QUOTES, 'UTF-8') ?></span>
-          <?php endforeach; ?>
-        </div>
-        <div style="font-size:11px; color:var(--color-accent-sand); margin-top:10px; line-height:1.45;">
-          Setelah autentikasi berhasil, Anda otomatis diarahkan ke halaman kerja utama sesuai peran &amp; cabang akun.
-        </div>
-      </div>
+      <div class="staff-brand-name">KopiKita</div>
+      <div class="staff-brand-tagline">Multi-Outlet Operations System</div>
 
-      <div class="role-summary-box" style="margin-top:12px;">
-        <div class="role-summary-title">Akun Pengujian Multi-Outlet (Password: <code style="color:#fff;">password123</code>)</div>
-        <div style="font-size:11px; color:var(--color-accent-sand); line-height:1.55;">
-          <div><strong style="color:#fff;">Pusat (HQ):</strong> <code>owner</code>, <code>manajer_pusat</code>, <code>gudang_pusat</code>, <code>akuntan</code></div>
-          <div><strong style="color:#fff;">Kaliurang (1):</strong> <code>manajer_kaliurang</code>, <code>kasir_kaliurang</code>, <code>barista_kaliurang</code>, <code>gudang_kaliurang</code></div>
-          <div><strong style="color:#fff;">Gejayan (2):</strong> <code>manajer_gejayan</code>, <code>kasir_gejayan</code>, <code>barista_gejayan</code>, <code>gudang_gejayan</code></div>
-          <div><strong style="color:#fff;">Malioboro (3):</strong> <code>manajer_malioboro</code>, <code>kasir_malioboro</code>, <code>barista_malioboro</code>, <code>gudang_malioboro</code></div>
-        </div>
-      </div>
+      <h1>Portal Operasional Staf &amp; Manajemen</h1>
+      <p>
+        Masuk dengan akun kerja terdaftar Anda untuk mengakses modul POS Kasir,
+        Resep &amp; HPP Dinamis, Inventori Stok, atau Dashboard Laba-Rugi sesuai hak akses RBAC.
+      </p>
     </section>
 
     <!-- Panel Kanan: Form Login Asli -->
