@@ -3,57 +3,136 @@ $pageTitle = 'Masuk Member';
 $publicPage = true; // hide global header/nav
 ob_start();
 ?>
-<div class="auth-shell">
-    <div class="auth-hero">
-        <div class="logo">
-            <img src="../public/img/kopikita-logo.jpeg" alt="Logo KopiKita">
+<div class="staff-login-shell">
+  <!-- Panel Kiri: Identitas KopiKita & Keuntungan Member -->
+  <section class="staff-login-brand" aria-label="Informasi Portal Member KopiKita">
+    <div>
+      <div class="staff-brand-top" style="margin-bottom:26px;">
+        <img src="../public/img/kopikita-logo.jpeg" alt="Logo KopiKita" class="staff-login-logo">
+        <div>
+          <div style="font-size:18px; font-weight:800; line-height:1.1;">KopiKita</div>
+          <div style="font-size:11px; color:var(--color-accent-sand);">Portal Member Resmi</div>
         </div>
-        <div class="title">KopiKita</div>
-        <div class="subtitle">Portal Member Resmi</div>
-        <div class="tagline">Teman Ngopi &amp; Keuntungan Spesial Member</div>
-        <div class="blob"></div>
-        <div class="blob"></div>
+      </div>
+
+      <h1>Teman Ngopi &amp; Keuntungan Spesial Member</h1>
+      <p>
+        Kumpulkan poin setiap kali bertransaksi di seluruh cabang KopiKita dan tukarkan
+        dengan beragam voucher minuman, camilan, hingga biji kopi pilihan.
+      </p>
     </div>
-    <div class="auth-card">
-        <h2 class="form-title" style="font-size: var(--size-22); margin-bottom:8px;">Selamat datang kembali</h2>
-        <p class="form-sub" style="font-size: var(--size-14); color:var(--color-on-surface-variant); margin-bottom:16px;">Masuk untuk lihat poin dan voucher kamu</p>
-        <form id="login-form">
-            <div style="margin-bottom:12px;">
-                <label for="phone" style="display:block; font-size: var(--size-12); margin-bottom:4px;">Nomor HP</label>
-                <input type="tel" id="phone" name="phone" required placeholder="08xx xxxx xxxx" style="width:100%; padding:8px; border:1px solid var(--color-outline-variant); border-radius: var(--radius-sm);" />
-            </div>
-            <div style="margin-bottom:12px; position:relative;">
-                <label for="pin" style="display:block; font-size: var(--size-12); margin-bottom:4px;">PIN 6 Digit</label>
-                <input type="password" id="pin" name="pin" required minlength="6" maxlength="6" placeholder="******" style="width:100%; padding:8px 36px 8px 8px; border:1px solid var(--color-outline-variant); border-radius: var(--radius-sm);" />
-                <button type="button" id="toggle-pin" aria-label="Tampilkan PIN" aria-pressed="false" style="position:absolute; right:8px; top:34px; background:none; border:none; cursor:pointer; color:var(--color-on-surface-variant);">
-                    <svg class="icon" aria-hidden="true"><use href="#icon-eye"/></svg>
-                </button>
-            </div>
-            <div style="text-align:right; margin-bottom:12px;">
-                <a href="#" style="font-size: var(--size-12); color:var(--color-primary); text-decoration:none;">Lupa PIN?</a>
-            </div>
-            <button type="submit" style="width:100%; padding:10px; background:var(--color-primary); color:#fff; border:none; border-radius:12px; font-size:var(--size-16);">Masuk</button>
-        </form>
-        <p style="margin-top:12px; font-size: var(--size-12); color:var(--color-on-surface-variant);">Info Keamanan: Reset PIN dilakukan langsung di gerai melalui Manajer Outlet.</p>
-        <p style="margin-top:8px; font-size: var(--size-12);">Belum punya akun? <a href="register.php" style="color:var(--color-primary); text-decoration:none;">Daftar</a></p>
+
+    <div class="role-summary-box">
+      <div class="role-summary-title">Keuntungan Eksklusif Member</div>
+      <div class="role-chip-grid">
+        <span class="role-info-chip">
+          <svg aria-hidden="true"><use href="#icon-star"/></svg> Poin Tiap Pembelian
+        </span>
+        <span class="role-info-chip">
+          <svg aria-hidden="true"><use href="#icon-ticket"/></svg> Voucher Hemat
+        </span>
+        <span class="role-info-chip">
+          <svg aria-hidden="true"><use href="#icon-cup"/></svg> Bonus Gold 1,25&times;
+        </span>
+      </div>
+      <div style="font-size:11px; color:var(--color-accent-sand); margin-top:10px; line-height:1.45;">
+        Sebutkan nomor HP terdaftar Anda kepada kasir saat pembayaran agar poin langsung tercatat.
+      </div>
     </div>
-    <div style="text-align:center; margin-top:16px;">
-        <span class="chip"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg>Poin Tiap Pembelian</span>
-        <span class="chip"><svg class="icon" aria-hidden="true"><use href="#icon-ticket"/></svg>Voucher Hemat</span>
+
+    <div class="role-summary-box" style="margin-top:12px;">
+      <div class="role-summary-title">Informasi Keamanan Akun</div>
+      <div style="font-size:11px; color:var(--color-accent-sand); line-height:1.55;">
+        Lupa PIN? Reset PIN dilakukan langsung tatap muka di gerai KopiKita terdekat melalui <strong style="color:#fff;">Manajer Outlet</strong> demi menjaga keamanan poin Anda.
+      </div>
     </div>
+  </section>
+
+  <!-- Panel Kanan: Formulir Login Member -->
+  <section class="staff-login-form-pane" aria-label="Formulir Login Member">
+    <h2>Masuk ke Akun Member</h2>
+    <p class="staff-login-subtitle">Masukkan nomor HP dan PIN 6 digit untuk melihat poin &amp; voucher Anda.</p>
+
+    <form id="login-form" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="form-group-custom">
+        <label for="phone">Nomor HP</label>
+        <input
+          type="tel"
+          id="phone"
+          name="phone"
+          class="form-control-native"
+          style="height:42px;"
+          placeholder="08xx xxxx xxxx"
+          autocomplete="tel"
+          inputmode="tel"
+          required
+          autofocus
+        >
+      </div>
+
+      <div class="form-group-custom">
+        <label for="pin">PIN 6 Digit</label>
+        <div class="password-input-wrap">
+          <input
+            type="password"
+            id="pin"
+            name="pin"
+            class="form-control-native"
+            inputmode="numeric"
+            minlength="6"
+            maxlength="6"
+            placeholder="••••••"
+            autocomplete="current-password"
+            required
+          >
+          <button
+            type="button"
+            id="toggle-pin"
+            class="btn-toggle-pw"
+            aria-label="Tampilkan PIN"
+            aria-pressed="false"
+            title="Tampilkan / sembunyikan PIN"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#icon-eye"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-checkout-primary" style="margin-top:6px; padding:12px 16px;">
+        🔐 Masuk ke Portal Member
+      </button>
+    </form>
+
+    <div style="font-size:12px; color:var(--color-text-tertiary); margin-top:14px; text-align:center;">
+      Belum punya akun member?
+      <a href="register.php" style="color:var(--color-primary); font-weight:700;">Daftar Sekarang</a>
+    </div>
+
+    <div class="staff-login-divider">Atau</div>
+
+    <div class="member-portal-card">
+      <div>
+        <div style="font-size:12px; font-weight:700; color:var(--color-primary-dark);">Staf atau Manajemen KopiKita?</div>
+        <div style="font-size:11px; color:var(--color-text-tertiary);">Masuk ke modul POS Kasir, Inventori, dan Laba-Rugi.</div>
+      </div>
+      <a href="../index.php" class="member-portal-link">
+        Portal Staf &rarr;
+      </a>
+    </div>
+  </section>
 </div>
+
 <script>
-    // Toggle PIN visibility – swaps eye/eye-off icons from sprite
-    document.getElementById('toggle-pin').addEventListener('click', function(){
-        const pin = document.getElementById('pin');
-        const use = this.querySelector('use');
-        const showing = pin.type === 'text';
-        pin.type = showing ? 'password' : 'text';
-        this.setAttribute('aria-pressed', showing ? 'false' : 'true');
-        this.setAttribute('aria-label', showing ? 'Tampilkan PIN' : 'Sembunyikan PIN');
-        const newHref = showing ? '#icon-eye' : '#icon-eye-off';
-        use.setAttribute('href', newHref);
-    });
+  document.getElementById('toggle-pin').addEventListener('click', function () {
+    const pin = document.getElementById('pin');
+    const use = this.querySelector('use');
+    const showing = pin.type === 'text';
+    pin.type = showing ? 'password' : 'text';
+    this.setAttribute('aria-pressed', showing ? 'false' : 'true');
+    this.setAttribute('aria-label', showing ? 'Tampilkan PIN' : 'Sembunyikan PIN');
+    use.setAttribute('href', showing ? '#icon-eye' : '#icon-eye-off');
+    pin.focus();
+  });
 </script>
 <?php
 $pageContent = ob_get_clean();
